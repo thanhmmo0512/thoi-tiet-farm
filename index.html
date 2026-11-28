@@ -128,6 +128,7 @@ textarea{resize:vertical}
 .pltable tr.sum td{font-weight:800;border-top:2px solid var(--line)}
 .pltable tr.pos td{color:var(--green-d)}
 .pltable tr.neg td{color:var(--red)}
+.plfarm td.bestc{background:var(--green-soft);font-weight:700}
 .unitgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
 .unitbox{padding:10px 12px;border-radius:14px;background:var(--sunk);display:grid;gap:2px}
 .unitbox span{font-size:12px;color:var(--muted);font-weight:600}
@@ -882,6 +883,9 @@ a{color:inherit}
         <div class="tblwrap"><table class="mtable pltable" id="plTable"></table></div>
         <div class="unitgrid" id="plUnit"></div>
       </div>
+      <div class="section" id="plFarmBox" hidden><h2>Hạch toán từng farm</h2>
+        <div class="tblwrap"><table class="mtable sstable plfarm" id="plFarmTable"></table></div>
+        <p class="hint" id="plFarmNote"></p></div>
       <div class="section"><h2>Chi phí lớn nhất</h2><div id="plBars"></div></div>
       <div class="section" id="plTrBox" hidden><h2>Hàng chuyển giữa các farm</h2><ul class="list" id="plTr"></ul>
         <p class="hint">Tính theo giá nhập trung bình. Chi phí thuốc, phân luôn tính cho farm đã dùng, nên đây là số farm nhận cần trả lại farm đã mua.</p></div>
@@ -2270,7 +2274,7 @@ function sampleExtra(out){
   if (sp) out.push({type:"xuat", date:addDays(sp.date, 3), farm:sp.farm, lot:sp.lot, season:sp.season, grade:"au", kg:280, price:28000, buyer:"Cty XK (mẫu)", pay:"no", acc:"", paid:0});
 }
 async function moneySeedSample(){
-  for (const [f, area, plants] of [[1, 5, 3000], [2, 7, 4000], [3, 4, 2500]]) if (!farmInfo[String(f)]) await db.doc("farminfo/" + f).set({area, plants, variety:"Đài Nông 1", owner:DEFAULT_OWNER[f], seasons:f === 2 ? {"Vụ 2025 (mẫu)":{area:6, plants:3400}} : {}, sample:true, updatedAt:Date.now(), updatedBy:me});
+  for (const [f, area, plants] of [[1, 5, 3000], [2, 7, 4000], [3, 7, 2800]]) if (!farmInfo[String(f)]) await db.doc("farminfo/" + f).set({area, plants, variety:"Đài Nông 1", owner:DEFAULT_OWNER[f], seasons:f === 2 ? {"Vụ 2025 (mẫu)":{area:6, plants:3400}} : {}, sample:true, updatedAt:Date.now(), updatedBy:me});
   if (!accOf("tienmat")) await db.doc("taikhoan/tienmat").set({name:"Tiền mặt", kind:"tienmat", open:0, createdAt:Date.now(), createdBy:me});
   await db.doc("taikhoan/mau-vcb").set({name:"Vietcombank (mẫu)", kind:"nganhang", no:"0071 000 123 456", open:350000000, sample:true, createdAt:Date.now(), createdBy:me});
   await db.doc("vattu/mau-cuoc").set({name:"Cuốc", unit:"cái", kind:"dungcu", min:2, sample:true, createdAt:Date.now(), createdBy:me});
@@ -2684,7 +2688,7 @@ function renderBaoCao(){
   if (!ks.includes(plSeason)) plSeason = ks[ks.length - 1] || "";
   $("#plFilters").innerHTML = `<select data-plseason aria-label="Mùa vụ">${ks.slice().reverse().map(k => `<option ${k === plSeason ? "selected" : ""}>${esc(k)}</option>`).join("") || `<option value="">Chưa có mùa vụ</option>`}</select>`
     + (myFarm ? `<span class="chip" aria-pressed="true">${ic("lock")}Farm ${myFarm}</span>`
-      : [["all","Cả 3 farm","layers"], ...ownerGroups().filter(g => g.farms.length > 1).map(g => [`o:${g.owner}`, `${g.owner}: Farm ${g.farms.join(" + ")}`, "user-round"]), ...FARMS.map(f => [String(f), `Farm ${f}`, "warehouse"])]
+      : [["all","Cả 3 farm","layers"], ...FARMS.map(f => [String(f), `Farm ${f}`, "warehouse"]), ...ownerGroups().filter(g => g.farms.length > 1).map(g => [`o:${g.owner}`, `Gộp ${g.owner}: Farm ${g.farms.join(" + ")}`, "user-round"])]
         .map(([v, l, i]) => `<button type="button" class="chip" data-plfarm="${esc(v)}" aria-pressed="${plFarm === v}">${ic(i)}${esc(l)}</button>`).join(""));
   if (myFarm) plFarm = String(myFarm);
   const Fs = plFarms(plFarm), F = Fs && Fs.length === 1 ? Fs[0] : null;
@@ -2739,6 +2743,7 @@ function renderBaoCao(){
   notes.push(`Tiền thuốc, phân tính theo lượng thực dùng và giá nhập trung bình, không theo số tiền mua. Nhân công và các khoản khác lấy từ phiếu chi trong Sổ quỹ.`);
   $("#plNotes").innerHTML = notes.map(n => `<li>${esc(n)}</li>`).join("");
   renderTransfers(Fs);
+  renderFarmPL(Fs);
   $("#plPrint").hidden = !p.revenue && !p.cost;
   icons();
 }
@@ -2774,8 +2779,49 @@ function renderTransfers(Fs){
   const T = transferValues(plSeason).filter(x => !Fs || Fs.includes(x.from) || Fs.includes(x.to));
   $("#plTrBox").hidden = !T.length;
   $("#plTr").innerHTML = T.map(x => `<li class="item"><span class="tico c-blue">${ic("truck")}</span><div class="body"><div class="t">Farm ${x.from} → Farm ${x.to}</div>
-    <div class="d"><span>${x.n} lần chuyển trong ${esc(plSeason)}</span>${x.noPrice ? `<span class="warn">${x.noPrice} lần chưa có giá nhập</span>` : ""}<span>Farm ${x.to} dùng thì tính vào chi phí Farm ${x.to}</span></div></div>
-    <div class="stock"><b style="font-size:16px">${vnd(x.value)}</b><span>${ownerOf(x.to) === ownerOf(x.from) ? `Cùng chủ (${esc(ownerOf(x.to))}), không tính nợ` : `${esc(ownerOf(x.to))} nợ ${esc(ownerOf(x.from))}`}</span></div></li>`).join("");
+    <div class="d"><span>${x.n} lần chuyển trong ${esc(plSeason)}</span>${x.noPrice ? `<span class="warn">${x.noPrice} lần chưa có giá nhập</span>` : ""}<span>Farm ${x.to} dùng thì tính vào chi phí Farm ${x.to}, không tính cho Farm ${x.from}</span></div></div>
+    <div class="stock"><b style="font-size:16px">${vnd(x.value)}</b><span>${ownerOf(x.to) === ownerOf(x.from) ? `Cùng chủ (${esc(ownerOf(x.to))}), không cần trả tiền` : `${esc(ownerOf(x.to))} nợ ${esc(ownerOf(x.from))}`}</span></div></li>`).join("");
+}
+
+/* each farm accounted on its own: size, density, yield, profit, payback */
+function paybackOf(Fs, k){
+  const ks = seasonKeys(), j = ks.indexOf(k);
+  const inv = investments().filter(v => !Fs || Fs.includes(v.farm)).reduce((a, v) => a + v.amount, 0);
+  const earned = ks.filter((x, i) => i <= j).reduce((a, x) => a + plOf(x, Fs).beforeDep, 0);
+  return {inv, earned};
+}
+function renderFarmPL(Fs){
+  const farms = Fs || FARMS;
+  $("#plFarmBox").hidden = farms.length < 2;
+  if (farms.length < 2) return;
+  const cols = farms.map(f => ({f, p:plOf(plSeason, [f]), z:farmSize(f, plSeason), pb:paybackOf([f], plSeason)}));
+  const num = (v, d = 0) => v === null || !isFinite(v) ? "—" : (Math.round(v * 10**d) / 10**d).toLocaleString("vi-VN");
+  const best = (fn, hi = true) => { const v = cols.map(fn).filter(x => x !== null && isFinite(x)); return v.length > 1 ? (hi ? Math.max(...v) : Math.min(...v)) : null; };
+  const R = [
+    ["Chủ sở hữu", c => esc(ownerOf(c.f))],
+    ["Diện tích", c => c.z && c.z.area ? ha(c.z.area) : "—"],
+    ["Số cây", c => c.z && c.z.plants ? fmt(c.z.plants) : "—"],
+    ["Mật độ", c => c.z && c.z.area && c.z.plants ? `${num(c.z.plants / c.z.area)} cây/ha` : "—"],
+    ["Sản lượng", c => tons(c.p.t.total)],
+    ["Năng suất", c => c.z && c.z.area ? `${num(c.p.t.total / 1000 / c.z.area, 2)} tấn/ha` : "—", c => c.z && c.z.area ? c.p.t.total / c.z.area : null],
+    ["Mỗi cây", c => c.z && c.z.plants ? `${num(c.p.t.total / c.z.plants, 1)} kg` : "—", c => c.z && c.z.plants ? c.p.t.total / c.z.plants : null],
+    ["Doanh thu", c => vnd(c.p.revenue)],
+    ["Thuốc, phân", c => vnd(c.p.c.phun + c.p.c.bon)],
+    ["Nhân công", c => vnd(c.p.c.nhancong)],
+    ["Chi khác", c => vnd(c.p.cost - c.p.c.phun - c.p.c.bon - c.p.c.nhancong - c.p.c.khauhao)],
+    ["Khấu hao đầu tư", c => vnd(c.p.c.khauhao)],
+    ["Lợi nhuận", c => `<b class="${c.p.profit >= 0 ? "up" : "down"}">${vndS(c.p.profit)}</b>`, c => c.p.profit],
+    ["Lợi nhuận mỗi ha", c => c.z && c.z.area ? vndS(c.p.profit / c.z.area) : "—", c => c.z && c.z.area ? c.p.profit / c.z.area : null],
+    ["Lợi nhuận mỗi cây", c => c.z && c.z.plants ? `${num(c.p.profit / c.z.plants)} đ` : "—", c => c.z && c.z.plants ? c.p.profit / c.z.plants : null],
+    ["Giá thành 1 kg", c => c.p.t.total ? `${num(c.p.cost / c.p.t.total)} đ` : "—", c => c.p.t.total ? c.p.cost / c.p.t.total : null, false],
+    ["Tổng đầu tư", c => c.pb.inv ? vnd(c.pb.inv) : "—"],
+    ["Đã thu hồi vốn", c => c.pb.inv ? `${num(Math.max(0, c.pb.earned / c.pb.inv * 100))}%` : "—", c => c.pb.inv ? c.pb.earned / c.pb.inv : null],
+  ];
+  $("#plFarmTable").innerHTML = `<thead><tr><th></th>${cols.map(c => `<th class="num">Farm ${c.f}</th>`).join("")}</tr></thead><tbody>`
+    + R.map(([label, f, val, hi = true]) => { const b = val ? best(val, hi) : null;
+      return `<tr><td><b>${label}</b></td>${cols.map(c => `<td class="num${b !== null && val(c) === b ? " bestc" : ""}">${f(c)}</td>`).join("")}</tr>`; }).join("") + `</tbody>`;
+  const miss = cols.filter(c => !(c.z && c.z.area && c.z.plants)).map(c => `Farm ${c.f}`);
+  $("#plFarmNote").textContent = (miss.length ? `${miss.join(", ")} chưa ghi đủ diện tích, số cây (ghi ở So sánh mùa vụ). ` : "") + "Ô tô xanh là farm tốt nhất ở dòng đó. Mỗi farm chỉ tính doanh thu, chi phí và đầu tư của chính nó.";
 }
 /* ---------- render ---------- */
 function render(){
