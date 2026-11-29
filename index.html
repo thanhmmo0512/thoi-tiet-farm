@@ -125,6 +125,7 @@ textarea{resize:vertical}
 .grade .p{font-size:12px;color:var(--muted)}
 .fbtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;max-width:min(92vw,460px);padding:12px 16px;border-radius:14px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .fbtoast.bad{background:var(--red);color:#fff}
+.brandlogo{display:block;width:min(200px,56vw);height:auto;margin:0 auto 4px;border-radius:20px;background:#fff;padding:6px}
 .linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--green-d);font-weight:700;text-decoration:underline;cursor:pointer}
 .dcard.big small{font-size:12px;color:var(--muted);font-weight:600}
 .pltable td svg.lucide{width:15px;height:15px;vertical-align:-2px;margin-right:6px;color:var(--muted)}
@@ -903,8 +904,8 @@ a{color:inherit}
   <section class="screen" data-screen="dangnhap" hidden>
     <div class="sheet flat">
       <form class="section loginbox" id="loginForm" novalidate>
-        <span class="tico c-green" style="width:64px;height:64px;margin:0 auto 6px"><i data-lucide="sprout"></i></span>
-        <h2 style="border:0;text-align:center;margin:0">Sổ Vườn Chanh Dây</h2>
+        <img src="logo-duoc-vuong.png" alt="Dược Vương, chanh dây xứ lạnh thượng hạng" class="brandlogo" width="560" height="683">
+        <h2 style="border:0;text-align:center;justify-content:center;margin:0">Sổ Vườn Chanh Dây</h2>
         <p class="hint" style="text-align:center;margin:0 0 14px">Đăng nhập bằng tài khoản chủ farm cấp cho bạn</p>
         <label class="f"><span class="lt"><i data-lucide="user-round"></i>Tên đăng nhập</span><input id="l_user" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="VD: farm2"></label>
         <label class="f"><span class="lt"><i data-lucide="key-round"></i><span id="l_pinLbl">Mật khẩu</span></span><input id="l_pin" type="password" autocomplete="current-password" maxlength="64"></label>
@@ -914,7 +915,7 @@ a{color:inherit}
         <p class="hint" id="demoLine" hidden style="text-align:center;margin:6px 0 0">Đang mở bản demo, dữ liệu chỉ lưu trên máy này. <a href="./?demo=0">Mở bản thật</a></p>
       </form>
       <form class="section loginbox" id="setupForm" novalidate hidden>
-        <h2 style="border:0;text-align:center;margin:0">Tạo tài khoản chủ farm</h2>
+        <h2 style="border:0;text-align:center;justify-content:center;margin:0">Tạo tài khoản chủ farm</h2>
         <p class="hint" style="text-align:center;margin:0 0 6px">Chỉ làm một lần. Người tạo đầu tiên là chủ farm, có toàn quyền và cấp tài khoản cho người khác.</p>
         <label class="f"><span class="lt"><i data-lucide="user-round"></i>Tên của anh</span><input id="s_name" placeholder="VD: Anh Thanh"></label>
         <label class="f"><span class="lt"><i data-lucide="at-sign"></i>Tên đăng nhập</span><input id="s_user" autocapitalize="off" spellcheck="false" autocomplete="username" placeholder="VD: thanh"></label>
@@ -3604,7 +3605,7 @@ async function startApp(){
     if (!lsGet("svcd-seeded-tm", false)){ const d = await LocalDB.doc("taikhoan/tienmat").get(); if (!d.data()) await LocalDB.doc("taikhoan/tienmat").set({name:"Tiền mặt", kind:"tienmat", open:0, createdAt:Date.now(), createdBy:"demo-chu"}); lsSet("svcd-seeded-tm", true); }
     loadSession(); afterLogin(); return;
   }
-  go("dangnhap");
+  applyPerms(); go("dangnhap");
   const msg = $("#loginMsg"); msg.className = "formmsg"; msg.textContent = "Đang kết nối máy chủ…";
   const bye = lsGet("svcd-logoutmsg", ""); lsSet("svcd-logoutmsg", "");
   try { await loadFirebase(); }
