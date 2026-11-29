@@ -1316,6 +1316,15 @@ async function wLoad(force){
   renderWeatherBits();
 }
 $("#wxRefresh").addEventListener("click", () => wLoad(true));
+async function wDataFor(loc){
+  if (wData && wSame(wData.loc, loc) && Date.now() - wData.at < 3600e3) return wData;
+  const cached = lsGet(wKey(loc), null);
+  if (cached && wSame(cached.loc, loc) && Date.now() - cached.at < 3600e3) return cached;
+  const res = await Promise.all(W_MODELS.map(m => wFetchModel(m, loc)));
+  if (!res.some(r => r.ok)) return cached && wSame(cached.loc, loc) ? cached : null;
+  const d = {at:Date.now(), loc:{key:loc.key, name:loc.name, lat:loc.lat, lng:loc.lng, pinned:loc.pinned}, res};
+  lsSet(wKey(loc), d); return d;
+}
 
 function wDecide(vals, thr){
   const av = vals.filter(v => v && v.mm !== null), n = av.length;
@@ -1337,22 +1346,23 @@ function wSlice(r, idx){
     wind:w.length ? Math.max(...w) : null, gust:g.length ? Math.max(...g) : null, hum:u.length ? Math.max(...u) : null,
     cc:cc.length ? cc.reduce((a, b) => a + b, 0) / cc.length : null};
 }
-function wBuild(){
-  const ref = wData.res.find(r => r.ok), times = ref.h.time;
+function wBuild(D){
+  D = D || wData;
+  const ref = D.res.find(r => r.ok), times = ref.h.time;
   const d = new Date(), slotStart = `${iso(d)}T${pad(d.getHours())}:00`;
   const slots = [];
   for (let i = 0; i < times.length && slots.length < 24; i++){
     if (times[i] < slotStart) continue;
-    const vals = wData.res.map(r => wSlice(r, [i]));
+    const vals = D.res.map(r => wSlice(r, [i]));
     slots.push({time:times[i], vals, d:wDecide(vals, wRules.mmH)});
   }
   const byDay = {};
   times.forEach((t, i) => { (byDay[t.slice(0,10)] ||= []).push(i); });
   const days = Object.entries(byDay).slice(0,7).map(([date, idx]) => {
     const work = idx.filter(i => { const h = +times[i].slice(11,13); return h >= 6 && h <= 17; });
-    const vals = wData.res.map(r => wSlice(r, idx)), day = idx.filter(i => { const h = +times[i].slice(11,13); return h >= 6 && h <= 18; });
-    const dd = wDecide(vals, 1); dd.cc = wDecide(wData.res.map(r => wSlice(r, day)), 1).cc;
-    return {date, vals, d:dd, work:wDecide(wData.res.map(r => wSlice(r, work)), 1)};
+    const vals = D.res.map(r => wSlice(r, idx)), day = idx.filter(i => { const h = +times[i].slice(11,13); return h >= 6 && h <= 18; });
+    const dd = wDecide(vals, 1); dd.cc = wDecide(D.res.map(r => wSlice(r, day)), 1).cc;
+    return {date, vals, d:dd, work:wDecide(D.res.map(r => wSlice(r, work)), 1)};
   });
   return {slots, days};
 }
@@ -3177,10 +3187,12 @@ const AI_RUN = {
     const all = [...mv, ...uses].sort((x, y) => y.ngay.split("/").reverse().join("").localeCompare(x.ngay.split("/").reverse().join("")));
     return {so_dong:all.length, dong:all.slice(0, 150)};
   },
-  thoi_tiet(a){
-    if (!wData) return {loi:"Chưa tải được dự báo thời tiết. Mở mục Thời tiết để tải."};
-    const B = wBuild(), sp = wSprayToday(B.slots);
-    return {noi:wData.loc.name, cap_nhat:new Date(wData.at).toLocaleString("vi-VN"), so_nguon:`${wData.res.filter(r => r.ok).length}/${W_MODELS.length}`,
+  async thoi_tiet(a){
+    const f = [1,2,3].includes(+a.farm) ? String(+a.farm) : (myFarm ? String(myFarm) : null);
+    const loc = f ? pinOf(f) : curLoc(), D = await wDataFor(loc);
+    if (!D) return {loi:"Không tải được dự báo thời tiết (mất mạng hoặc nguồn dự báo lỗi). Thử lại sau."};
+    const B = wBuild(D), sp = wSprayToday(B);
+    return {noi:loc.name, vi_tri:loc.pinned ? "đã ghim đúng vị trí farm" : "farm này chưa ghim vị trí, đang dùng vị trí mặc định Măng Đen", cap_nhat:new Date(D.at).toLocaleString("vi-VN"), so_nguon:`${D.res.filter(r => r.ok).length}/${W_MODELS.length}`,
       quy_tac:`một nguồn tính là mưa khi từ ${wRules.mmH} mm/giờ; báo Mưa khi ít nhất ${wRules.min} nguồn và từ ${wRules.pct}%`,
       phun_hom_nay:`${sp.t}. ${sp.why}`,
       tung_gio:B.slots.map(s => { const h = +s.time.slice(11,13); return {gio:`${vnD(s.time.slice(0,10))} ${h}h`, troi:wSky(s.d, h).n, nguon_bao_mua:`${s.d.rain}/${s.d.n}`, mm:s.d.mm, nhiet:s.d.t, gio_giat_kmh:s.d.gust}; }),
@@ -3221,6 +3233,8 @@ function aiSystem(){
   return `Bạn là trợ lý của app Măng Đỏ FarmStay, sổ nhật ký 3 farm chanh dây Dược Vương ở Măng Đen (Kon Tum). Hôm nay là ${wd}, ${vnD(today)}. Người hỏi: ${who}.
 Quy tắc:
 - Mọi con số về vườn (phun, bón, xuất hàng, kho, tiền, thời tiết) phải lấy từ công cụ. Không đoán, không bịa. Công cụ không có dữ liệu thì nói rõ là sổ chưa ghi.
+- Công cụ trả về "loi" thì nói ngắn gọn đúng nội dung lỗi đó, không tự đoán nguyên nhân kỹ thuật.
+- Hỏi thời tiết hay có phun được không thì gọi thoi_tiet với đúng farm được hỏi, đọc phun_hom_nay và tung_gio. Nếu vi_tri báo farm chưa ghim vị trí thì nhắc chủ farm ghim vị trí farm trong mục Thời tiết cho dự báo chính xác.
 - Tự đổi "tuần trước", "tháng này", "hôm qua" thành ngày cụ thể (tuần bắt đầu thứ hai) rồi gọi công cụ.
 - Không có công cụ cho việc được hỏi nghĩa là người hỏi không có quyền xem phần đó: nói ngắn gọn là tài khoản chưa được cấp quyền.
 - Câu hỏi kiến thức chung (sâu bệnh, kỹ thuật chăm sóc) được trả lời ngắn, ghi rõ "kiến thức chung, nên hỏi thêm kỹ sư"; về thuốc luôn nhắc đọc nhãn và tuân thủ thời gian cách ly.
@@ -3253,8 +3267,8 @@ async function askAI(q, msgEl){
     const calls = res.response.functionCalls && res.response.functionCalls();
     if (!calls || !calls.length) break;
     msgEl.textContent = (calls.map(c => AI_STEP[c.name] || "Đang tra sổ").filter((x, i, A) => A.indexOf(x) === i).join(", ")) + "…";
-    const parts = calls.map(c => { let out; try { const fn = AI_RUN[c.name]; out = fn ? fn(c.args || {}) : {loi:"Không có công cụ này"}; } catch(e){ console.error(e); out = {loi:"Lỗi khi tra: " + e.message}; }
-      return {functionResponse:{name:c.name, response:{ket_qua:out}, ...(c.id ? {id:c.id} : {})}}; });
+    const parts = await Promise.all(calls.map(async c => { let out; try { const fn = AI_RUN[c.name]; out = fn ? await fn(c.args || {}) : {loi:"Không có công cụ này"}; } catch(e){ console.error(e); out = {loi:"Lỗi khi tra: " + e.message}; }
+      return {functionResponse:{name:c.name, response:{ket_qua:out}, ...(c.id ? {id:c.id} : {})}}; }));
     res = await aiChat.sendMessage(parts);
   }
   return res.response.text();
