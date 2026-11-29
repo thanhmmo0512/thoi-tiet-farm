@@ -123,6 +123,10 @@ textarea{resize:vertical}
 .grade .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg);line-height:1.1}
 .grade .n{font-size:13px;font-weight:600}
 .grade .p{font-size:12px;color:var(--muted)}
+.bubble .msg.thinking{color:var(--muted);font-style:italic}
+.aierr{color:var(--amber);font-weight:600}
+#aiCfgBox .checkline{align-items:flex-start;min-height:0;margin-top:8px}
+#aiCfgBox .checkline input{flex:none;margin-top:2px}
 .fbtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;max-width:min(92vw,460px);padding:12px 16px;border-radius:14px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .fbtoast.bad{background:var(--red);color:#fff}
 .brandlogo{display:block;width:min(200px,56vw);height:auto;margin:0 auto 4px;border-radius:20px;background:#fff;padding:6px}
@@ -696,14 +700,23 @@ a{color:inherit}
     <div class="sheet flat">
       <div class="section">
         <div class="convo" id="convo">
-          <div class="bubble bot"><span class="tico c-purple"><i data-lucide="bot"></i></span><div class="msg">Chào anh, em đọc sổ vườn và trả lời theo đúng dữ liệu đã nhập. Anh hỏi về lịch phun, bón phân, trồng cây hay sản lượng đều được.</div></div>
+          <div class="bubble bot"><span class="tico c-purple"><i data-lucide="bot"></i></span><div class="msg">Chào anh, em là trợ lý AI của Măng Đỏ FarmStay. Em tra sổ vườn rồi trả lời theo đúng dữ liệu đã nhập: lịch phun, bón, xuất hàng, kho, cách ly, thời tiết. Anh cứ hỏi tự nhiên, gõ không dấu cũng được.</div></div>
         </div>
         <div class="sugg" id="sugg"></div>
         <form class="ask" id="askForm">
           <input id="q" placeholder="VD: Tuần trước phun thuốc gì?" autocomplete="off">
           <button class="btn primary" type="submit" id="askBtn" aria-label="Gửi câu hỏi"><i data-lucide="send"></i></button>
         </form>
-        <p class="hint" id="aiNote"><i data-lucide="shield-check"></i>Lần đầu hỏi, Claude sẽ xin phép dùng tài khoản của người hỏi.</p>
+        <p class="hint" id="aiNote"></p>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" id="aiNew"><i data-lucide="message-square-plus"></i>Cuộc hỏi mới</button></div>
+        <div class="fiform" id="aiCfgBox" hidden>
+          <h3 class="sub2" style="margin-top:0">Cài đặt AI (chỉ chủ farm)</h3>
+          <label class="checkline"><input type="checkbox" id="ai_on"><span>Dùng AI Gemini. Tắt thì app trả lời bằng bộ lọc có sẵn.</span></label>
+          <label class="checkline"><input type="checkbox" id="ai_money"><span>Cho AI xem số tiền: giá bán, doanh thu, sổ quỹ, công nợ, lãi lỗ. Chỉ với người có quyền xem tiền.</span></label>
+          <label class="f" style="margin-top:8px"><span class="lt"><i data-lucide="cpu"></i>Mẫu AI</span><input id="ai_model" autocapitalize="off" spellcheck="false" placeholder="gemini-3.5-flash-lite"></label>
+          <p class="hint">Gói miễn phí của Gemini: Google có thể dùng nội dung câu hỏi và dữ liệu gửi kèm để cải thiện sản phẩm, có người đọc. Khi dự án lên gói Blaze (trả phí) thì không.</p>
+          <div id="aiCfgMsg" class="formmsg" role="status"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -3073,6 +3086,207 @@ async function fbBootstrap(name, user, password){
   catch(err){ try { await FB.A.deleteUser(cred.user); } catch(e){ await FB.A.signOut(FB.auth); } fbBootstrapping = false; throw new Error("Dự án đã có chủ farm. Đăng nhập bằng tài khoản chủ farm đã cấp cho bạn."); }
   fbBootstrapping = false;
 }
+/* ---------- Hỏi AI: Gemini through Firebase AI Logic ----------
+   The model never sees the whole database. It gets tools; the app runs them on the data this
+   account may see (farm scope, features) and returns exact numbers. Money goes to the model only
+   when the owner turns it on. If AI fails (not enabled, quota, offline) the built-in filters answer. */
+let aiCfg = {on:true, model:"gemini-3.5-flash-lite", sendMoney:false}, aiCfgLoaded = false, AIM = null, aiChat = null, aiBusy = false;
+const aiMoney = () => !!aiCfg.sendMoney && can("tien");
+const inScope = e => !myFarm || Number(e.farm) === myFarm;
+const vnD = s => s ? `${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}` : "";
+const gName = k => (GRADES.find(g => g.k === k) || {}).n || k || "";
+async function loadAiCfg(){
+  if (DEMO || aiCfgLoaded) return;
+  try { const d = (await db.doc("config/ai").get()).data(); if (d) aiCfg = {...aiCfg, ...d}; } catch(e){}
+  aiCfgLoaded = true; renderAiCfg();
+}
+
+/* ---- tools: what the model may look up ---- */
+function aiTools(S){
+  const T = [];
+  const day = "Ngày dạng YYYY-MM-DD";
+  if (["phun","bon","trong","xuat"].some(can)) T.push({name:"tim_ghi_chep",
+    description:"Tìm trong nhật ký vườn: phun thuốc, bón phân, trồng cây, xuất hàng. Trả về từng dòng (mới nhất trước, tối đa 150 dòng), tổng số dòng, và với xuất hàng thì tổng kg theo loại hàng. Ghi chép có ngày ở tương lai là kế hoạch.",
+    parameters:S.object({properties:{
+      loai:S.enumString({enum:["phun","bon","trong","xuat","tat_ca"], description:"Loại ghi chép"}),
+      farm:S.integer({description:"Farm 1, 2 hoặc 3. Bỏ trống là mọi farm được xem"}),
+      tu_ngay:S.string({description:day}), den_ngay:S.string({description:day}),
+      tu_khoa:S.string({description:"Lọc theo chữ trong tên thuốc, phân, lô, người mua, giống, ghi chú (không dấu cũng được)"}),
+      mua_vu:S.string({description:"Tên mùa vụ, ví dụ Vụ 2026"}),
+      chi_ke_hoach:S.boolean({description:"true: chỉ lấy kế hoạch chưa làm; false: chỉ việc đã làm"}),
+    }, optionalProperties:["loai","farm","tu_ngay","den_ngay","tu_khoa","mua_vu","chi_ke_hoach"]})});
+  if (can("phun")) T.push({name:"lo_dang_cach_ly", description:"Các lô đang trong thời gian cách ly sau phun thuốc (chưa được thu hoạch), kèm ngày hết cách ly.", parameters:S.object({properties:{farm:S.integer({description:"Farm 1, 2, 3"})}, optionalProperties:["farm"]})});
+  if (can("kho")) T.push({name:"ton_kho", description:"Tồn kho vật tư hiện tại theo từng kho farm, hàng đang chuyển, hạn sử dụng gần nhất, cảnh báo thiếu.", parameters:S.object({properties:{farm:S.integer({description:"Kho farm 1, 2, 3. Bỏ trống là cả 3 kho"}), tu_khoa:S.string({description:"Tên vật tư"})}, optionalProperties:["farm","tu_khoa"]})});
+  if (can("kho")) T.push({name:"lich_su_kho", description:"Các lần nhập kho, chuyển kho, xuất khác, kiểm kê và lần dùng khi phun bón.", parameters:S.object({properties:{tu_khoa:S.string({description:"Tên vật tư"}), farm:S.integer({description:"Kho farm"}), tu_ngay:S.string({description:day}), den_ngay:S.string({description:day})}, optionalProperties:["tu_khoa","farm","tu_ngay","den_ngay"]})});
+  if (can("thoitiet")) T.push({name:"thoi_tiet", description:"Dự báo 24 giờ tới theo từng giờ, các ngày tới, và gợi ý có nên phun thuốc hôm nay, theo đồng thuận nhiều nguồn dự báo.", parameters:S.object({properties:{farm:S.integer({description:"Farm 1, 2, 3"})}, optionalProperties:["farm"]})});
+  if (can("nhac") || can("phun")) T.push({name:"viec_sap_toi", description:"Việc sắp tới: kế hoạch phun, bón, trồng và nhắc việc trong N ngày tới.", parameters:S.object({properties:{so_ngay:S.integer({description:"Số ngày tới, mặc định 14"})}, optionalProperties:["so_ngay"]})});
+  T.push({name:"thong_tin_farm", description:"Thông tin các farm: diện tích, số cây, giống, chủ sở hữu, danh sách mùa vụ.", parameters:S.object({properties:{}, optionalProperties:[]})});
+  if (aiMoney() && can("quy")) T.push({name:"tien_va_cong_no", description:"Tiền đang có từng tài khoản, khách đang nợ, farm đang nợ, thu chi theo tháng.", parameters:S.object({properties:{thang:S.string({description:"Tháng dạng YYYY-MM, mặc định tháng này"})}, optionalProperties:["thang"]})});
+  if (aiMoney() && (can("baocao") || can("sosanh"))) T.push({name:"lai_lo", description:"Báo cáo lãi lỗ một mùa vụ: doanh thu, từng khoản chi phí, lợi nhuận, năng suất, theo farm.", parameters:S.object({properties:{mua_vu:S.string({description:"Tên mùa vụ, bỏ trống là vụ mới nhất"}), farm:S.integer({description:"Farm 1, 2, 3; bỏ trống là cả 3"})}, optionalProperties:["mua_vu","farm"]})});
+  return T;
+}
+const aiFarm = f => { const n = Number(f) || 0; if (myFarm) return myFarm; return [1,2,3].includes(n) ? n : 0; };
+const kw = (e, k) => !k || nkey([e.product, e.lot, e.buyer, e.variety, e.note, e.target, e.season, gName(e.grade), e.ai, e.worker].filter(Boolean).join(" ")).includes(nkey(k));
+const AI_RUN = {
+  tim_ghi_chep(a){
+    const f = aiFarm(a.farm), loai = a.loai && a.loai !== "tat_ca" ? a.loai : null;
+    let L = entries.filter(e => inScope(e) && can(e.type) && (!loai || e.type === loai) && (!f || Number(e.farm) === f)
+      && (!a.tu_ngay || e.date >= a.tu_ngay) && (!a.den_ngay || e.date <= a.den_ngay) && (!a.mua_vu || sameName(seasonKey(e), a.mua_vu) || nkey(seasonKey(e)).includes(nkey(a.mua_vu))) && kw(e, a.tu_khoa));
+    if (a.chi_ke_hoach === true) L = L.filter(isPlan); else if (a.chi_ke_hoach === false) L = L.filter(e => !isPlan(e));
+    L.sort((x, y) => y.date.localeCompare(x.date));
+    const row = e => { const r = {ngay:vnD(e.date), loai:TYPE[e.type].n, farm:e.farm, lo:e.lot || "", mua_vu:seasonKey(e) || ""};
+      if (isPlan(e)) r.ke_hoach = true;
+      if (e.type === "phun" || e.type === "bon"){ r.thuoc_phan = e.product; if (e.ai) r.hoat_chat = e.ai; if (e.dose) r.lieu = e.dose; if (e.target) r.tri = e.target; if (+e.phi) r.cach_ly_ngay = +e.phi; if (e.worker) r.nguoi = e.worker; if (e.khoItem && +e.khoQty){ const it = itemOf(e.khoItem); r.lay_kho = `${qtyFmt(e.khoQty, it && it.unit)}`; } }
+      if (e.type === "trong"){ if (e.variety) r.giong = e.variety; if (+e.plants) r.so_cay = +e.plants; }
+      if (e.type === "xuat"){ r.hang = gName(e.grade); r.kg = +e.kg || 0; if (e.buyer) r.nguoi_mua = e.buyer; if (aiMoney() && +e.price) r.gia_dkg = +e.price; }
+      if (e.note) r.ghi_chu = e.note; return r; };
+    const out = {tong_so_dong:L.length, dong:L.slice(0, 150).map(row)};
+    if (L.length > 150) out.luu_y = `Chỉ hiện 150 dòng mới nhất trong ${L.length} dòng. Hỏi hẹp khoảng ngày hơn để xem hết.`;
+    const ex = L.filter(e => e.type === "xuat" && !isPlan(e));
+    if (ex.length){ const t = gradeTotals(ex); out.xuat_hang = {tong_kg:t.total, theo_loai:Object.fromEntries(GRADES.map(g => [g.n, t.by[g.k] || 0]))}; if (aiMoney()) out.xuat_hang.doanh_thu_dong = Math.round(t.revenue); }
+    return out;
+  },
+  lo_dang_cach_ly(a){
+    const f = aiFarm(a.farm);
+    const L = entries.filter(e => inScope(e) && e.type === "phun" && !isPlan(e) && +e.phi > 0 && addDays(e.date, +e.phi) > today && (!f || Number(e.farm) === f))
+      .map(e => ({farm:e.farm, lo:e.lot || "(chưa ghi lô)", thuoc:e.product, phun_ngay:vnD(e.date), cach_ly_ngay:+e.phi, duoc_thu_tu:vnD(addDays(e.date, +e.phi))}));
+    return {so_lo:L.length, lo:L};
+  },
+  ton_kho(a){
+    const farms = myFarm ? [myFarm] : a.farm && [1,2,3].includes(+a.farm) ? [+a.farm] : FARMS;
+    const items = vattu.filter(v => kw({product:v.name, ai:v.ai}, a.tu_khoa)).map(v => {
+      const r = {ten:v.name, don_vi:v.unit, loai:VKIND[v.kind] || "", ton:Object.fromEntries(farms.map(f => [`Farm ${f}`, stockOf(v.id, f)]))};
+      if (farms.length > 1) r.tong = stockOf(v.id);
+      const tr = farms.reduce((s, f) => s + transitQty(v.id, f), 0); if (tr) r.dang_chuyen_den = tr;
+      const l = lotsLeft(v.id).find(x => x.exp); if (l) r.han_dung_gan_nhat = vnD(l.exp);
+      const need = farms.reduce((s, f) => s + plannedNeed(v.id, 14, f), 0); if (need) r.lich_14_ngay_can = need;
+      return r; });
+    return {kho:farms.map(f => `Farm ${f}`), vat_tu:items, canh_bao:khoAlerts(true).filter(x => !myFarm || !x.f || x.f === myFarm).map(x => `${x.v.name}: ${x.t}`)};
+  },
+  lich_su_kho(a){
+    const f = myFarm || (+a.farm || 0);
+    const ids = new Set(vattu.filter(v => kw({product:v.name}, a.tu_khoa)).map(v => v.id));
+    const inR = d => (!a.tu_ngay || d >= a.tu_ngay) && (!a.den_ngay || d <= a.den_ngay);
+    const mv = khoMoves.filter(m => ids.has(m.item) && inR(m.date) && (!f || kf(m) === f || (m.kind === "chuyen" && Number(m.to) === f))).map(m => { const it = itemOf(m.item);
+      const r = {ngay:vnD(m.date), vat_tu:it ? it.name : "", viec:{nhap:"Nhập kho", xuat:"Xuất khác", kiemke:"Kiểm kê điều chỉnh", chuyen:"Chuyển kho"}[m.kind], so_luong:qtyFmt(m.qty, it && it.unit), kho:`Farm ${kf(m)}`};
+      if (m.kind === "chuyen"){ r.den = `Farm ${m.to}`; r.trang_thai = m.status === "nhan" ? `đã nhận ${m.recvQty}` : "đang chuyển"; }
+      if (m.from) r.noi_mua = m.from; if (m.exp) r.hsd = vnD(m.exp); if (aiMoney() && +m.price) r.gia = +m.price; if (m.note) r.ghi_chu = m.note; return r; });
+    const uses = entries.filter(e => ids.has(e.khoItem) && +e.khoQty > 0 && !isPlan(e) && inR(e.date) && (!f || Number(e.farm) === f)).map(e => ({ngay:vnD(e.date), vat_tu:(itemOf(e.khoItem) || {}).name, viec:`Dùng khi ${TYPE[e.type].n.toLowerCase()}`, so_luong:qtyFmt(e.khoQty, (itemOf(e.khoItem) || {}).unit), kho:`Farm ${e.farm}`, lo:e.lot || ""}));
+    const all = [...mv, ...uses].sort((x, y) => y.ngay.split("/").reverse().join("").localeCompare(x.ngay.split("/").reverse().join("")));
+    return {so_dong:all.length, dong:all.slice(0, 150)};
+  },
+  thoi_tiet(a){
+    if (!wData) return {loi:"Chưa tải được dự báo thời tiết. Mở mục Thời tiết để tải."};
+    const B = wBuild(), sp = wSprayToday(B.slots);
+    return {noi:wData.loc.name, cap_nhat:new Date(wData.at).toLocaleString("vi-VN"), so_nguon:`${wData.res.filter(r => r.ok).length}/${W_MODELS.length}`,
+      quy_tac:`một nguồn tính là mưa khi từ ${wRules.mmH} mm/giờ; báo Mưa khi ít nhất ${wRules.min} nguồn và từ ${wRules.pct}%`,
+      phun_hom_nay:`${sp.t}. ${sp.why}`,
+      tung_gio:B.slots.map(s => { const h = +s.time.slice(11,13); return {gio:`${vnD(s.time.slice(0,10))} ${h}h`, troi:wSky(s.d, h).n, nguon_bao_mua:`${s.d.rain}/${s.d.n}`, mm:s.d.mm, nhiet:s.d.t, gio_giat_kmh:s.d.gust}; }),
+      cac_ngay:B.days.map(d => ({ngay:vnD(d.date), troi:wSky(d.d, 12).n, nguon_bao_mua:`${d.d.rain}/${d.d.n}`, mm:d.d.mm, thap:d.d.tmin, cao:d.d.tmax}))};
+  },
+  viec_sap_toi(a){
+    const n = Math.min(60, Math.max(1, +a.so_ngay || 14)), end = addDays(today, n);
+    const plans = entries.filter(e => inScope(e) && can(e.type) && isPlan(e) && e.date <= end).sort((x, y) => x.date.localeCompare(y.date))
+      .map(e => ({ngay:vnD(e.date), viec:TYPE[e.type].n, farm:e.farm, lo:e.lot || "", chi_tiet:e.product || e.variety || ""}));
+    const rem = can("nhac") ? reminders.filter(r => !r.done && (!r.date || r.date <= end)).map(r => ({ngay:vnD(r.date), viec:r.title, farm:r.farm || ""})) : [];
+    return {den_ngay:vnD(end), ke_hoach:plans, nhac_viec:rem};
+  },
+  thong_tin_farm(){
+    return {hom_nay:vnD(today), farm:FARMS.filter(f => !myFarm || f === myFarm).map(f => { const z = farmSize(f, seasonKeys().slice(-1)[0]), d = farmInfo[String(f)] || {};
+      return {farm:f, ten:farmName(f), chu_so_huu:ownerOf(f), dien_tich_ha:z && z.area || null, so_cay:z && z.plants || null, giong:d.variety || ""}; }), mua_vu:seasonKeys()};
+  },
+  tien_va_cong_no(a){
+    if (!aiMoney() || !can("quy")) return {loi:"Không có quyền xem tiền."};
+    const d = debts(), m = a.thang || today.slice(0, 7), rows = moneyRows().filter(r => r.date.startsWith(m) && r.sign);
+    const by = {}; rows.filter(r => r.sign < 0).forEach(r => { const k = r.cat === "muavattu" ? "Mua vật tư" : catName("chi", r.cat); by[k] = (by[k] || 0) + r.amount; });
+    return {tong_tien:Math.round(cashTotal()), tai_khoan:accounts.map(x => ({ten:x.name, so_du:Math.round(balanceOf(x.id))})),
+      khach_no:d.R.map(x => ({ten:x.name, no:Math.round(x.owe)})), farm_no:d.P.map(x => ({ten:x.name, no:Math.round(x.owe)})),
+      thang:m, tien_vao:rows.filter(r => r.sign > 0).reduce((s, r) => s + r.amount, 0), tien_ra:rows.filter(r => r.sign < 0).reduce((s, r) => s + r.amount, 0), tien_ra_theo_khoan:by};
+  },
+  lai_lo(a){
+    if (!aiMoney()) return {loi:"Không có quyền xem tiền."};
+    const ks = seasonKeys(), k = ks.find(x => a.mua_vu && (sameName(x, a.mua_vu) || nkey(x).includes(nkey(a.mua_vu)))) || ks[ks.length - 1];
+    if (!k) return {loi:"Chưa có mùa vụ."};
+    const f = aiFarm(a.farm), p = plOf(k, f ? [f] : null);
+    return {mua_vu:k, farm:f || "cả 3", san_luong_kg:p.t.total, doanh_thu:Math.round(p.revenue), chi_phi:Object.fromEntries(PLCOST.map(([key, n]) => [n, Math.round(p.c[key])]).filter(([, v]) => v)),
+      tong_chi_phi:Math.round(p.cost), loi_nhuan:Math.round(p.profit), dien_tich_ha:p.size.area || null, so_cay:p.size.plants || null,
+      luu_y:[p.unpricedSale ? `${p.unpricedSale} lần xuất chưa ghi giá` : "", p.unpricedUse ? `${p.unpricedUse} lần phun bón chưa tính tiền` : ""].filter(Boolean)};
+  },
+};
+function aiSystem(){
+  const who = curAcc ? `${curAcc.name} (${tplName(curAcc)}${myFarm ? `, chỉ được xem Farm ${myFarm}` : ", xem cả 3 farm"})` : "";
+  const wd = ["Chủ nhật","Thứ hai","Thứ ba","Thứ tư","Thứ năm","Thứ sáu","Thứ bảy"][new Date(today + "T00:00:00").getDay()];
+  return `Bạn là trợ lý của app Măng Đỏ FarmStay, sổ nhật ký 3 farm chanh dây Dược Vương ở Măng Đen (Kon Tum). Hôm nay là ${wd}, ${vnD(today)}. Người hỏi: ${who}.
+Quy tắc:
+- Mọi con số về vườn (phun, bón, xuất hàng, kho, tiền, thời tiết) phải lấy từ công cụ. Không đoán, không bịa. Công cụ không có dữ liệu thì nói rõ là sổ chưa ghi.
+- Tự đổi "tuần trước", "tháng này", "hôm qua" thành ngày cụ thể (tuần bắt đầu thứ hai) rồi gọi công cụ.
+- Không có công cụ cho việc được hỏi nghĩa là người hỏi không có quyền xem phần đó: nói ngắn gọn là tài khoản chưa được cấp quyền.
+- Câu hỏi kiến thức chung (sâu bệnh, kỹ thuật chăm sóc) được trả lời ngắn, ghi rõ "kiến thức chung, nên hỏi thêm kỹ sư"; về thuốc luôn nhắc đọc nhãn và tuân thủ thời gian cách ly.
+- Trả lời tiếng Việt, xưng "em", gọi "anh". Ngắn gọn, đi thẳng vào số liệu. Ngày viết dd/mm/yyyy. Dùng gạch đầu dòng "•" khi liệt kê. Không dùng bảng, không dùng tiêu đề.
+- App chỉ đọc dữ liệu, bạn không sửa hay xóa được gì.`;
+}
+async function aiModel(){
+  const M = await import(FB_URL("ai"));
+  const ai = M.getAI(FB.app, {backend:new M.GoogleAIBackend()});
+  const tools = aiTools(M.Schema);
+  return {M, model:M.getGenerativeModel(ai, {model:aiCfg.model || "gemini-3.5-flash-lite", systemInstruction:aiSystem(), tools:[{functionDeclarations:tools}]})};
+}
+const AI_STEP = {tim_ghi_chep:"Đang tìm trong nhật ký", lo_dang_cach_ly:"Đang xem lô cách ly", ton_kho:"Đang xem tồn kho", lich_su_kho:"Đang xem lịch sử kho", thoi_tiet:"Đang xem dự báo", viec_sap_toi:"Đang xem việc sắp tới", thong_tin_farm:"Đang xem thông tin farm", tien_va_cong_no:"Đang xem sổ quỹ", lai_lo:"Đang tính lãi lỗ"};
+async function askAI(q, msgEl){
+  if (!AIM){ AIM = await aiModel(); aiChat = null; }
+  if (!aiChat) aiChat = AIM.model.startChat();
+  let res = await aiChat.sendMessage(q);
+  for (let round = 0; round < 6; round++){
+    const calls = res.response.functionCalls && res.response.functionCalls();
+    if (!calls || !calls.length) break;
+    msgEl.textContent = (calls.map(c => AI_STEP[c.name] || "Đang tra sổ").filter((x, i, A) => A.indexOf(x) === i).join(", ")) + "…";
+    const parts = calls.map(c => { let out; try { const fn = AI_RUN[c.name]; out = fn ? fn(c.args || {}) : {loi:"Không có công cụ này"}; } catch(e){ console.error(e); out = {loi:"Lỗi khi tra: " + e.message}; }
+      return {functionResponse:{name:c.name, response:{ket_qua:out}, ...(c.id ? {id:c.id} : {})}}; });
+    res = await aiChat.sendMessage(parts);
+  }
+  return res.response.text();
+}
+/* light formatting: bold, bullets, line breaks; everything escaped first */
+const aiFormat = t => esc(String(t || "").trim()).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[-*]\s+/gm, "• ").replace(/\n/g, "<br>");
+const aiWhy = err => { const s = String((err && (err.code || "")) + " " + (err && err.message || "")).toLowerCase();
+  if (s.includes("api-not-enabled") || s.includes("not been used") || s.includes("disabled") || s.includes("ai logic")) return "AI chưa được bật trong Firebase (mục AI Logic).";
+  if (s.includes("429") || s.includes("quota") || s.includes("exhausted") || s.includes("rate")) return "AI đang hết lượt miễn phí, thử lại sau ít phút.";
+  if (s.includes("404") || s.includes("not found") || s.includes("model")) return `Không tìm thấy mẫu AI "${aiCfg.model}". Chủ farm kiểm tra tên mẫu trong Cài đặt AI.`;
+  if (s.includes("network") || s.includes("fetch") || !navigator.onLine) return "Không có mạng.";
+  return "AI tạm thời không trả lời được.";
+};
+$("#askForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const q = $("#q").value.trim(); if (!q || aiBusy) return;
+  bubble("me", q); $("#q").value = "";
+  const useAI = !DEMO && FB && aiCfg.on !== false;
+  if (!useAI){ bubble("bot", entries.length ? quickAnswer(q) : "Sổ chưa có dữ liệu để trả lời."); return; }
+  const msg = bubble("bot", "Đang suy nghĩ…"); msg.classList.add("thinking");
+  aiBusy = true; $("#askBtn").disabled = true;
+  try { await loadAiCfg(); const t = await askAI(q, msg); msg.innerHTML = aiFormat(t) || "AI không đưa ra câu trả lời."; }
+  catch(err){ console.error(err); aiChat = null; msg.innerHTML = `<span class="aierr">${esc(aiWhy(err))} Trả lời bằng bộ lọc có sẵn:</span><br>${esc(entries.length ? quickAnswer(q) : "Sổ chưa có dữ liệu.").replace(/\n/g, "<br>")}`; }
+  finally { msg.classList.remove("thinking"); aiBusy = false; $("#askBtn").disabled = false; msg.scrollIntoView({block:"end", behavior:"smooth"}); }
+});
+document.addEventListener("click", e => { if (e.target.closest("#aiNew")){ aiChat = null; $("#convo").querySelectorAll(".bubble").forEach((b, i) => { if (i) b.remove(); }); } });
+
+/* owner settings */
+function renderAiCfg(){
+  const box = $("#aiCfgBox"); if (!box) return;
+  box.hidden = DEMO || !isOwner;
+  $("#aiNote").innerHTML = DEMO ? `${ic("info")}Bản demo trả lời bằng bộ lọc có sẵn. AI chỉ chạy ở bản thật.`
+    : aiCfg.on === false ? `${ic("info")}AI đang tắt, đang trả lời bằng bộ lọc có sẵn.`
+    : `${ic("sparkles")}AI Gemini tra sổ theo quyền của tài khoản bạn${aiMoney() ? ", có cả số tiền" : ", không gửi số tiền"}. Có thể sai, số quan trọng nên xem lại trong app.`;
+  if (box.hidden) return;
+  $("#ai_on").checked = aiCfg.on !== false; $("#ai_money").checked = !!aiCfg.sendMoney; $("#ai_model").value = aiCfg.model || "";
+  icons();
+}
+document.addEventListener("change", async e => {
+  if (!["ai_on","ai_money","ai_model"].includes(e.target.id) || !isOwner) return;
+  const next = {on:$("#ai_on").checked, sendMoney:$("#ai_money").checked, model:$("#ai_model").value.trim() || "gemini-3.5-flash-lite", at:Date.now(), by:me};
+  try { await db.doc("config/ai").set(next); aiCfg = {...aiCfg, ...next}; AIM = null; aiChat = null; $("#aiCfgMsg").className = "formmsg ok"; $("#aiCfgMsg").textContent = "Đã lưu cài đặt AI."; }
+  catch(err){ $("#aiCfgMsg").className = "formmsg err"; $("#aiCfgMsg").textContent = "Không lưu được: " + fbMsg(err); }
+  renderAiCfg();
+});
 /* ---------- render ---------- */
 function render(){
   const s = scoped();
@@ -3166,6 +3380,7 @@ function render(){
   if (screen==="sosanh") renderSoSanh();
   if (screen==="nhap"){ fillKhoSelect(); fillNameLists(); fillAccSelects(); fillPhunLists(); payUI("f"); }
   if (screen==="quy") renderQuy();
+  if (screen==="ai"){ renderAiCfg(); loadAiCfg(); }
   if (screen==="baocao") renderBaoCao();
   if (screen==="doitac") renderDoiTac();
   if (screen==="weather") renderWeather();
@@ -3437,7 +3652,7 @@ $("#clearYes").addEventListener("click", async ()=>{
 });
 
 /* ---------- quick answers (demo: built-in filters, no AI service yet) ---------- */
-const SUGG = [["spray-can","Tuần trước phun thuốc gì?"],["shield-alert","Lô nào đang cách ly?"],["plane","Farm 2 xuất bao nhiêu hàng Âu?"],["flask-round","Tuần tới bón phân gì?"],["chart-pie","Tỉ lệ hàng Âu từng farm?"],["bell","Còn việc gì chưa làm?"],["package","Kho còn bao nhiêu Amino?"]];
+const SUGG = [["warehouse","Kho Farm 2 còn bao nhiêu Amino?"],["cloud-sun-rain","Chiều nay phun thuốc được không?"],["spray-can","Tuần trước phun thuốc gì?"],["shield-alert","Lô nào đang cách ly?"],["plane","Farm 2 xuất bao nhiêu hàng Âu?"],["flask-round","Tuần tới bón phân gì?"],["chart-pie","Tỉ lệ hàng Âu từng farm?"],["bell","Còn việc gì chưa làm?"]];
 $("#sugg").innerHTML = SUGG.map(([i,s])=>`<button type="button" class="chip">${ic(i)}<span>${esc(s)}</span></button>`).join("");
 $("#sugg").addEventListener("click", e => { const b=e.target.closest(".chip"); if(!b) return; $("#q").value=b.textContent.trim(); $("#askForm").requestSubmit(); });
 function bubble(cls, text){
@@ -3521,12 +3736,7 @@ function quickAnswer(raw){
   }
   return "Bản demo chưa hiểu câu này. Anh thử hỏi theo mẫu:\n• Tuần trước phun thuốc gì?\n• Farm 2 tuần tới bón phân gì?\n• Lô nào đang cách ly?\n• Xuất hàng Âu tháng này bao nhiêu?\n• Tỉ lệ hàng Âu từng farm?\n• Còn việc gì chưa làm?";
 }
-$("#askForm").addEventListener("submit", ev => {
-  ev.preventDefault();
-  const q = $("#q").value.trim(); if(!q) return;
-  bubble("me", q); $("#q").value = "";
-  bubble("bot", entries.length ? quickAnswer(q) : "Sổ chưa có dữ liệu để trả lời.");
-});
+/* the submit handler lives with the AI code (llm_js): AI first, these filters as fallback */
 
 /* ---------- data layer: this browser for the demo; same calls map onto Firestore later ---------- */
 const LocalDB = (() => {
