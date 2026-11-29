@@ -1,0 +1,89 @@
+rules_version = '2';
+// Sổ Vườn Chanh Dây: who may read and write what. Paste into Firebase console → Firestore → Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function accPath() { return /databases/$(database)/documents/nguoidung/$(request.auth.uid); }
+    function hasAcc() { return signedIn() && exists(accPath()); }
+    function me() { return get(accPath()).data; }
+    function active() { return hasAcc() && me().active != false; }
+    function owner() { return active() && me().tpl == 'chu'; }
+    function writer() { return active() && me().view != true && me().tpl != 'doitac'; }
+    // the owner and the boss template see every feature; others only what the owner ticked
+    function perm(f) { return active() && (me().tpl in ['chu', 'sep'] || f in me().perms); }
+    // 0 = all farms; otherwise only the farm the person is responsible for
+    function farmOk(f) { return me().farm == 0 || f == me().farm; }
+    function moneyRead() { return perm('quy') || perm('baocao') || perm('sosanh'); }
+
+    // first start: the first person to sign up becomes the owner, once
+    match /config/setup {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /config/{doc} {
+      allow read: if active();
+      allow write: if owner();
+    }
+
+    match /nguoidung/{uid} {
+      allow read: if signedIn() && (uid == request.auth.uid || active());
+      allow create: if owner()
+        || (uid == request.auth.uid && request.resource.data.tpl == 'chu'
+            && !exists(/databases/$(database)/documents/config/setup)
+            && getAfter(/databases/$(database)/documents/config/setup).data.owner == request.auth.uid);
+      allow update: if owner();
+      allow delete: if false;
+    }
+
+    // farm diary: spraying, fertilising, planting, shipping
+    match /nhatky/{id} {
+      allow read: if active();
+      allow create: if owner() || (writer() && farmOk(request.resource.data.farm) && perm(request.resource.data.type));
+      allow update: if owner() || (writer() && farmOk(resource.data.farm) && farmOk(request.resource.data.farm));
+      allow delete: if owner();
+    }
+    match /nhacviec/{id} {
+      allow read: if active();
+      allow create, update: if writer();
+      allow delete: if owner() || (writer() && resource.data.createdBy == request.auth.uid);
+    }
+
+    // warehouse: items and movements; managers only touch their own farm's warehouse
+    match /vattu/{id} {
+      allow read: if active();
+      allow create, update: if owner() || (writer() && perm('kho'));
+      allow delete: if owner();
+    }
+    match /kho/{id} {
+      allow read: if active();
+      allow create: if owner() || (writer() && perm('kho') && farmOk(request.resource.data.kfarm));
+      allow update: if owner() || (writer() && perm('kho') && (farmOk(resource.data.kfarm) || farmOk(resource.data.to)));
+      allow delete: if owner();
+    }
+
+    // money
+    match /quy/{id} {
+      allow read: if moneyRead();
+      allow create, update: if owner() || (writer() && perm('quy'));
+      allow delete: if owner();
+    }
+    match /taikhoan/{id} {
+      allow read: if active();
+      allow create, update: if owner() || (writer() && perm('quy'));
+      allow delete: if owner();
+    }
+
+    match /farminfo/{id} { allow read: if active(); allow write: if owner(); }
+    match /ghimvitri/{id} { allow read: if active(); allow write: if owner(); }
+    match /thucte/{id} {
+      allow read: if active();
+      allow create, update: if writer();
+      allow delete: if owner();
+    }
+    match /saoluu/{id} { allow read, write: if owner(); }
+
+    // everything else: closed
+    match /{path=**} { allow read, write: if false; }
+  }
+}

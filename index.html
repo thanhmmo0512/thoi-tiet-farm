@@ -123,6 +123,9 @@ textarea{resize:vertical}
 .grade .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg);line-height:1.1}
 .grade .n{font-size:13px;font-weight:600}
 .grade .p{font-size:12px;color:var(--muted)}
+.fbtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;max-width:min(92vw,460px);padding:12px 16px;border-radius:14px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.fbtoast.bad{background:var(--red);color:#fff}
+.linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--green-d);font-weight:700;text-decoration:underline;cursor:pointer}
 .dcard.big small{font-size:12px;color:var(--muted);font-weight:600}
 .pltable td svg.lucide{width:15px;height:15px;vertical-align:-2px;margin-right:6px;color:var(--muted)}
 .pltable tr.sum td{font-weight:800;border-top:2px solid var(--line)}
@@ -431,6 +434,7 @@ a{color:inherit}
   </header>
 
   <!-- HOME -->
+  <div class="fbtoast" id="fbToast" role="status" hidden></div>
   <div class="asbar" id="asBar" hidden><span id="asBarText"></span><button type="button" class="btn sm" id="asBack">Về tài khoản chủ</button></div>
   <section class="screen" data-screen="home">
     <div class="banner">
@@ -903,9 +907,22 @@ a{color:inherit}
         <h2 style="border:0;text-align:center;margin:0">Sổ Vườn Chanh Dây</h2>
         <p class="hint" style="text-align:center;margin:0 0 14px">Đăng nhập bằng tài khoản chủ farm cấp cho bạn</p>
         <label class="f"><span class="lt"><i data-lucide="user-round"></i>Tên đăng nhập</span><input id="l_user" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="VD: farm2"></label>
-        <label class="f"><span class="lt"><i data-lucide="key-round"></i>Mã PIN</span><input id="l_pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="4–6 số"></label>
+        <label class="f"><span class="lt"><i data-lucide="key-round"></i><span id="l_pinLbl">Mật khẩu</span></span><input id="l_pin" type="password" autocomplete="current-password" maxlength="64"></label>
         <button class="btn primary block" type="submit" id="loginBtn" style="margin-top:14px"><i data-lucide="log-in"></i>Đăng nhập</button>
         <div id="loginMsg" class="formmsg" role="status"></div>
+        <p class="hint" id="setupLine" style="text-align:center;margin:6px 0 0">Lần đầu dùng app? <button type="button" class="linkbtn" id="setupOpen">Tạo tài khoản chủ farm</button></p>
+        <p class="hint" id="demoLine" hidden style="text-align:center;margin:6px 0 0">Đang mở bản demo, dữ liệu chỉ lưu trên máy này. <a href="./?demo=0">Mở bản thật</a></p>
+      </form>
+      <form class="section loginbox" id="setupForm" novalidate hidden>
+        <h2 style="border:0;text-align:center;margin:0">Tạo tài khoản chủ farm</h2>
+        <p class="hint" style="text-align:center;margin:0 0 6px">Chỉ làm một lần. Người tạo đầu tiên là chủ farm, có toàn quyền và cấp tài khoản cho người khác.</p>
+        <label class="f"><span class="lt"><i data-lucide="user-round"></i>Tên của anh</span><input id="s_name" placeholder="VD: Anh Thanh"></label>
+        <label class="f"><span class="lt"><i data-lucide="at-sign"></i>Tên đăng nhập</span><input id="s_user" autocapitalize="off" spellcheck="false" autocomplete="username" placeholder="VD: thanh"></label>
+        <label class="f"><span class="lt"><i data-lucide="key-round"></i>Mật khẩu</span><input id="s_pw" type="password" autocomplete="new-password" placeholder="Ít nhất 6 ký tự"></label>
+        <label class="f"><span class="lt"><i data-lucide="key-round"></i>Nhập lại mật khẩu</span><input id="s_pw2" type="password" autocomplete="new-password"></label>
+        <button class="btn primary block" type="submit" id="setupBtn" style="margin-top:10px"><i data-lucide="crown"></i>Tạo tài khoản chủ farm</button>
+        <button class="btn ghost block" type="button" id="setupCancel">Quay lại đăng nhập</button>
+        <div id="setupMsg" class="formmsg" role="status"></div>
       </form>
       <div class="section" id="demoAccBox" hidden><h2>Tài khoản thử của bản demo</h2>
         <ul class="list" id="demoAccList"></ul>
@@ -920,12 +937,13 @@ a{color:inherit}
       <div class="section"><h2>Tài khoản của bạn</h2>
         <div id="meCard"></div>
         <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
-          <button type="button" class="btn" id="pinOpen"><i data-lucide="key-round"></i>Đổi mã PIN</button>
+          <button type="button" class="btn" id="pinOpen"><i data-lucide="key-round"></i><span id="pinOpenLbl">Đổi mật khẩu</span></button>
           <button type="button" class="btn ghost danger" id="logoutBtn"><i data-lucide="log-out"></i>Đăng xuất</button>
         </div>
         <form id="pwForm" class="fiform" novalidate hidden>
           <div class="fields">
-            <label class="f"><span class="lt"><i data-lucide="key-round"></i>Mã PIN mới</span><input id="p_new" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 số"></label>
+            <label class="f wide" id="pwCurBox"><span class="lt"><i data-lucide="lock"></i>Mật khẩu đang dùng</span><input id="p_cur" type="password" autocomplete="current-password"></label>
+            <label class="f"><span class="lt"><i data-lucide="key-round"></i>Mới</span><input id="p_new" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 số"></label>
             <label class="f"><span class="lt"><i data-lucide="key-round"></i>Nhập lại</span><input id="p_new2" type="password" inputmode="numeric" maxlength="6"></label>
           </div>
           <div class="row" style="margin-top:12px"><button class="btn primary" type="submit"><i data-lucide="save"></i>Lưu mã PIN</button></div>
@@ -941,6 +959,7 @@ a{color:inherit}
             <label class="f"><span class="lt"><i data-lucide="user-round"></i>Tên người dùng</span><input id="u_name" placeholder="VD: Anh Tư (Farm 2)"></label>
             <label class="f"><span class="lt"><i data-lucide="at-sign"></i>Tên đăng nhập</span><input id="u_user" autocapitalize="off" spellcheck="false" placeholder="VD: farm2"></label>
             <label class="f"><span class="lt"><i data-lucide="key-round"></i><span id="u_pinLbl">Mã PIN</span></span><input id="u_pin" inputmode="numeric" maxlength="6" placeholder="4–6 số"></label>
+            <p class="hint wide" id="u_pwNote" hidden>Mật khẩu do người dùng tự đổi trong mục Tài khoản. Nếu họ quên mật khẩu: khóa tài khoản này rồi tạo tài khoản mới với tên đăng nhập khác.</p>
             <label class="f"><span class="lt"><i data-lucide="id-card"></i>Vai trò mẫu</span><select id="u_tpl"></select></label>
             <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm phụ trách</span><select id="u_farm"><option value="0">Cả 3 farm</option><option value="1">Chỉ Farm 1</option><option value="2">Chỉ Farm 2</option><option value="3">Chỉ Farm 3</option></select></label>
             <label class="f checkline"><input type="checkbox" id="u_view"><span>Chỉ xem, không được nhập, sửa</span></label>
@@ -952,8 +971,13 @@ a{color:inherit}
           <div id="accMsg" class="formmsg" role="status"></div>
         </form>
       </div>
+      <div class="section" id="migBox" hidden><h2>Dữ liệu bản demo trên máy này</h2>
+        <p class="hint" id="migInfo"></p>
+        <button type="button" class="btn primary" id="migBtn"><i data-lucide="cloud-upload"></i>Đưa lên máy chủ</button>
+        <div id="migMsg" class="formmsg" role="status"></div>
+      </div>
       <div class="section"><h2>Bản demo và bản thật</h2>
-        <div class="tip-box"><i data-lucide="smartphone"></i><span>Bản demo lưu tài khoản và dữ liệu ngay trên máy này, nên mọi người phải dùng chung một máy. Khi chuyển sang Firebase, mỗi người đăng nhập trên điện thoại của mình, quyền do chủ farm cấp được kiểm tra ở máy chủ, dữ liệu tự đồng bộ.</span></div>
+        <div class="tip-box"><i data-lucide="smartphone"></i><span id="modeNote"></span></div>
       </div>
     </div>
   </section>
@@ -2476,7 +2500,7 @@ function applyPerms(){
 /* ---------- login ---------- */
 let loginFails = lsGet("svcd-fails", {n:0, until:0});
 function renderLogin(){
-  const demo = accList.filter(a => a.demoPin && a.active !== false);
+  const demo = DEMO ? accList.filter(a => a.demoPin && a.active !== false) : [];
   $("#demoAccBox").hidden = !demo.length;
   $("#demoAccList").innerHTML = demo.map(a => `<li class="item" data-demoacc="${esc(a.user)}" data-pin="${esc(a.demoPin)}" role="button" tabindex="0"><span class="tico c-grey">${ic((TPL[a.tpl] || TPL.tuychon).i)}</span>
     <div class="body"><div class="t">${esc(a.name)}</div><div class="d"><span>${ic("at-sign")}${esc(a.user)}</span><span>${ic("key-round")}PIN ${esc(a.demoPin)}</span><span>${tplName(a)} · ${farmLbl(a)}</span></div></div></li>`).join("");
@@ -2488,7 +2512,15 @@ $("#loginForm").addEventListener("submit", async ev => {
   const msg = $("#loginMsg"), fail = t => { msg.className = "formmsg err"; msg.textContent = t; };
   if (loginFails.until > Date.now()) return fail(`Nhập sai nhiều lần. Thử lại sau ${Math.ceil((loginFails.until - Date.now()) / 1000)} giây.`);
   const u = userKey($("#l_user").value), pin = $("#l_pin").value.trim();
-  if (!u || !pin) return fail("Nhập tên đăng nhập và mã PIN.");
+  if (!u || !pin) return fail(DEMO ? "Nhập tên đăng nhập và mã PIN." : "Nhập tên đăng nhập và mật khẩu.");
+  if (!DEMO){
+    if (!FB) return fail("Chưa kết nối được máy chủ. Kiểm tra mạng rồi mở lại app.");
+    $("#loginBtn").disabled = true; msg.className = "formmsg"; msg.textContent = "Đang đăng nhập…";
+    try { await FB.A.signInWithEmailAndPassword(FB.auth, emailOf(u), pin); msg.textContent = "Đang tải dữ liệu…"; }
+    catch(err){ fail(fbMsg(err)); }
+    finally { $("#loginBtn").disabled = false; }
+    return;
+  }
   const a = accList.find(x => userKey(x.user) === u);
   const okPin = a && a.pinHash === await pinHash(u, pin);
   if (!okPin){
@@ -2501,7 +2533,11 @@ $("#loginForm").addEventListener("submit", async ev => {
   lsSet("svcd-session", {id:a.id, at:Date.now()});
   location.hash = ""; location.reload();
 });
-function logout(){ lsSet("svcd-session", null); location.hash = ""; location.reload(); }
+async function logout(){
+  lsSet("svcd-session", null);
+  if (!DEMO && FB){ try { await FB.A.signOut(FB.auth); } catch(e){} }
+  location.hash = ""; location.reload();
+}
 document.addEventListener("click", e => {
   if (e.target.closest("#logoutBtn")) logout();
   if (e.target.closest("#asBack")){ const s = lsGet("svcd-session", null); if (s){ delete s.viewAs; lsSet("svcd-session", s); } location.reload(); }
@@ -2514,7 +2550,7 @@ function renderTaiKhoan(){
   $("#meCard").innerHTML = `<div class="item" style="cursor:default"><span class="tico c-green">${ic((TPL[a.tpl] || TPL.tuychon).i)}</span><div class="body"><div class="t">${esc(a.name)}</div>
     <div class="d"><span>${ic("at-sign")}${esc(a.user)}</span><span>${tplName(a)}</span><span>${ic("warehouse")}${farmLbl(a)}</span>${a.view ? `<span>${ic("eye")}Chỉ xem</span>` : ""}</div>
     <div class="featchips">${FEATS.filter(f => perms.includes(f[0])).map(f => `<span>${ic(f[2])}${f[1]}</span>`).join("")}</div></div></div>`;
-  $("#pinOpen").hidden = !!viewAs; $("#logoutBtn").hidden = !!viewAs;
+  $("#pinOpen").hidden = !!viewAs; $("#logoutBtn").hidden = !!viewAs; renderMig();
   $("#accAdmin").hidden = !can("admin");
   if (can("admin")){
     $("#accCount").textContent = `${accList.length} người`;
@@ -2544,7 +2580,10 @@ function openAccForm(id){
   $("#accForm").hidden = false; $("#accNew").hidden = true; $("#accMsg").textContent = "";
   $("#accFormTitle").textContent = id ? `Sửa quyền: ${a.name}` : "Thêm tài khoản";
   $("#u_name").value = a.name || ""; $("#u_user").value = a.user || ""; $("#u_user").readOnly = !!id;
-  $("#u_pin").value = ""; $("#u_pinLbl").textContent = id ? "Mã PIN mới (để trống nếu giữ)" : "Mã PIN";
+  $("#u_pin").value = ""; $("#u_pinLbl").textContent = DEMO ? (id ? "Mã PIN mới (để trống nếu giữ)" : "Mã PIN") : "Mật khẩu (ít nhất 6 ký tự)";
+  $("#u_pin").closest("label").hidden = !DEMO && !!id;
+  $("#u_pin").setAttribute("inputmode", DEMO ? "numeric" : "text"); $("#u_pin").maxLength = DEMO ? 6 : 64; $("#u_pin").placeholder = DEMO ? "4–6 số" : "VD: farm2-2026";
+  $("#u_pwNote").hidden = DEMO || !id;
   $("#u_tpl").innerHTML = Object.entries(TPL).map(([k, t]) => `<option value="${k}">${t.n}</option>`).join("");
   $("#u_tpl").value = a.tpl || "tuychon"; $("#u_farm").value = String(Number(a.farm) || 0); $("#u_view").checked = !!a.view;
   const self = id === curAcc.id;
@@ -2582,23 +2621,40 @@ $("#accForm").addEventListener("submit", async ev => {
   if (!name) return fail("Nhập tên người dùng.");
   if (isNew && !/^[a-z0-9._]{3,20}$/.test(user)) return fail("Tên đăng nhập 3–20 ký tự, chỉ chữ không dấu, số, dấu chấm hoặc gạch dưới. VD: farm2, anh.tu");
   if (isNew && accList.some(x => userKey(x.user) === user)) return fail("Tên đăng nhập này đã có người dùng.");
-  if ((isNew || pin) && !/^\d{4,6}$/.test(pin)) return fail("Mã PIN gồm 4 đến 6 chữ số.");
+  if (DEMO && (isNew || pin) && !/^\d{4,6}$/.test(pin)) return fail("Mã PIN gồm 4 đến 6 chữ số.");
+  if (!DEMO && isNew && pin.length < 6) return fail("Mật khẩu cần ít nhất 6 ký tự.");
   if (tpl !== "chu" && !perms.length) return fail("Tick ít nhất một tính năng.");
   if (old && old.tpl === "chu" && tpl !== "chu" && accList.filter(x => x.tpl === "chu" && x.active !== false).length < 2) return fail("Phải còn ít nhất một chủ farm.");
   const rec = {name, tpl, farm:farmN, view, perms, updatedAt:Date.now(), updatedBy:me};
-  if (pin){ rec.pinHash = await pinHash(user || old.user, pin); rec.demoPin = ""; }
+  if (DEMO && pin){ rec.pinHash = await pinHash(user || old.user, pin); rec.demoPin = ""; }
+  $("#accSave").disabled = true;
   try {
-    if (isNew) await db.collection("nguoidung").add({...rec, user, active:true, createdAt:Date.now(), createdBy:me});
+    if (isNew && !DEMO){ msg.className = "formmsg"; msg.textContent = "Đang tạo tài khoản…"; const uid = await fbCreateUser(user, pin); await db.doc("nguoidung/" + uid).set({...rec, user, active:true, createdAt:Date.now(), createdBy:me}); }
+    else if (isNew) await db.collection("nguoidung").add({...rec, user, active:true, createdAt:Date.now(), createdBy:me});
     else await db.doc("nguoidung/" + old.id).update(rec);
-    msg.className = "formmsg ok"; msg.textContent = isNew ? `Đã tạo tài khoản ${user}. Đưa tên đăng nhập và mã PIN cho ${name}.` : `Đã lưu quyền của ${name}. Lần mở app tới người đó sẽ thấy giao diện mới.`;
+    msg.className = "formmsg ok"; msg.textContent = isNew ? `Đã tạo tài khoản ${user}. Đưa tên đăng nhập và ${DEMO ? "mã PIN" : "mật khẩu"} cho ${name}.` : `Đã lưu quyền của ${name}. Lần mở app tới người đó sẽ thấy giao diện mới.`;
     accEdit = null; $("#accForm").hidden = true; $("#accNew").hidden = false;
     setTimeout(() => { $("#accList").insertAdjacentHTML("beforebegin", ""); }, 0);
-    if (old && old.id === curAcc.id && pin) lsSet("svcd-session", {id:old.id, at:Date.now()});
-  } catch(err){ fail("Không lưu được: " + (err?.message || "lỗi")); }
+    if (DEMO && old && old.id === curAcc.id && pin) lsSet("svcd-session", {id:old.id, at:Date.now()});
+  } catch(err){ fail(DEMO ? "Không lưu được: " + (err?.message || "lỗi") : fbMsg(err)); }
+  finally { $("#accSave").disabled = false; }
 });
 $("#pwForm").addEventListener("submit", async ev => {
   ev.preventDefault();
   const msg = $("#pwMsg"), a = $("#p_new").value.trim(), b = $("#p_new2").value.trim();
+  if (!DEMO){
+    const cur = $("#p_cur").value;
+    if (!cur){ msg.className = "formmsg err"; msg.textContent = "Nhập mật khẩu đang dùng."; return; }
+    if (a.length < 6){ msg.className = "formmsg err"; msg.textContent = "Mật khẩu mới cần ít nhất 6 ký tự."; return; }
+    if (a !== b){ msg.className = "formmsg err"; msg.textContent = "Hai lần nhập không giống nhau."; return; }
+    try {
+      const u = FB.auth.currentUser;
+      await FB.A.reauthenticateWithCredential(u, FB.A.EmailAuthProvider.credential(emailOf(curAcc.user), cur));
+      await FB.A.updatePassword(u, a);
+      msg.className = "formmsg ok"; msg.textContent = "Đã đổi mật khẩu."; ["#p_cur","#p_new","#p_new2"].forEach(id => $(id).value = "");
+    } catch(err){ msg.className = "formmsg err"; msg.textContent = String(err && err.code).includes("invalid-credential") || String(err && err.code).includes("wrong-password") ? "Mật khẩu đang dùng không đúng." : fbMsg(err); }
+    return;
+  }
   if (!/^\d{4,6}$/.test(a)){ msg.className = "formmsg err"; msg.textContent = "Mã PIN gồm 4 đến 6 chữ số."; return; }
   if (a !== b){ msg.className = "formmsg err"; msg.textContent = "Hai lần nhập không giống nhau."; return; }
   await db.doc("nguoidung/" + curAcc.id).update({pinHash:await pinHash(curAcc.user, a), demoPin:"", updatedAt:Date.now(), updatedBy:me});
@@ -2620,6 +2676,52 @@ async function seedAccounts(){
     await db.doc("nguoidung/" + id).set({name, user, tpl, farm:farmN, perms:TPL[tpl].perms, view:TPL[tpl].view, active:true, demoPin:pin, pinHash:await pinHash(user, pin), createdAt:Date.now(), createdBy:"demo-chu"});
 }
 
+
+/* first ever start on Firebase: create the owner account */
+document.addEventListener("click", e => {
+  if (e.target.closest("#setupOpen")){ $("#setupForm").hidden = false; $("#loginForm").hidden = true; $("#setupOpen").closest("p").hidden = true; }
+  if (e.target.closest("#setupCancel")){ $("#setupForm").hidden = true; $("#loginForm").hidden = false; $("#setupOpen").closest("p").hidden = false; }
+});
+$("#setupForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const msg = $("#setupMsg"), fail = t => { msg.className = "formmsg err"; msg.textContent = t; };
+  const name = $("#s_name").value.trim(), user = userKey($("#s_user").value), p1 = $("#s_pw").value, p2 = $("#s_pw2").value;
+  if (!name) return fail("Nhập tên của anh.");
+  if (!/^[a-z0-9._]{3,20}$/.test(user)) return fail("Tên đăng nhập 3–20 ký tự, chỉ chữ không dấu, số, dấu chấm hoặc gạch dưới. VD: thanh");
+  if (p1.length < 6) return fail("Mật khẩu cần ít nhất 6 ký tự.");
+  if (p1 !== p2) return fail("Hai lần nhập mật khẩu không giống nhau.");
+  if (!FB) return fail("Chưa kết nối được máy chủ. Kiểm tra mạng rồi mở lại app.");
+  $("#setupBtn").disabled = true; msg.className = "formmsg"; msg.textContent = "Đang tạo tài khoản chủ farm…";
+  try { await fbBootstrap(name, user, p1); msg.className = "formmsg ok"; msg.textContent = "Đã tạo. Đang mở app…"; setTimeout(() => location.reload(), 600); }
+  catch(err){ fail(err && err.code ? fbMsg(err) : err.message); $("#setupBtn").disabled = false; }
+});
+function setLoginMode(){
+  $("#l_pinLbl").textContent = DEMO ? "Mã PIN" : "Mật khẩu";
+  $("#l_pin").setAttribute("inputmode", DEMO ? "numeric" : "text"); $("#l_pin").maxLength = DEMO ? 6 : 64; $("#l_pin").placeholder = DEMO ? "4–6 số" : "Mật khẩu chủ farm cấp";
+  $("#setupLine").hidden = DEMO; $("#demoLine").hidden = !DEMO;
+  $("#pwCurBox").hidden = DEMO;
+  $("#pinOpenLbl").textContent = DEMO ? "Đổi mã PIN" : "Đổi mật khẩu";
+  ["#p_new","#p_new2"].forEach(id => { $(id).setAttribute("inputmode", DEMO ? "numeric" : "text"); $(id).maxLength = DEMO ? 6 : 64; $(id).placeholder = DEMO ? "4–6 số" : "Ít nhất 6 ký tự"; });
+}
+
+/* data typed into the one-phone demo on this phone: the owner moves it up once (sample data stays behind) */
+function demoLeft(){
+  try { const d = LocalDB.exportAll(); const n = Object.values(d.nhatky || {}).filter(e => e && !e.sample).length + Object.values(d.kho || {}).filter(e => e && !e.sample).length + Object.values(d.quy || {}).filter(e => e && !e.sample).length; return {d, n}; }
+  catch(e){ return {d:{}, n:0}; }
+}
+function renderMig(){
+  const box = $("#migBox"); if (!box) return;
+  const {n} = demoLeft();
+  box.hidden = DEMO || !isOwner || !n || lsGet("svcd-migrated", false);
+  if (!box.hidden) $("#migInfo").textContent = `Máy này còn ${n} ghi chép anh nhập ở bản demo (nhật ký, kho, sổ quỹ). Bấm để đưa lên máy chủ, các máy khác sẽ thấy. Dữ liệu mẫu không được đưa lên. Chỉ cần làm một lần.`;
+}
+document.addEventListener("click", async e => {
+  if (!e.target.closest("#migBtn")) return;
+  const b = $("#migBtn"), msg = $("#migMsg");
+  b.disabled = true; msg.className = "formmsg"; msg.textContent = "Đang đưa lên…";
+  try { await db.importAll(demoLeft().d, {merge:true}); lsSet("svcd-migrated", true); msg.className = "formmsg ok"; msg.textContent = "Xong. Dữ liệu demo đã lên máy chủ."; setTimeout(renderMig, 1500); }
+  catch(err){ b.disabled = false; msg.className = "formmsg err"; msg.textContent = "Không đưa lên được: " + fbMsg(err); }
+});
 /* ---------- profit & loss: revenue − (chemicals, fertiliser, labour, other costs, the season's share of investments) ----------
    chemicals/fertiliser = what was actually used (stock uses × average purchase price), not what was bought.
    every cost belongs to one farm; costs saved before farms were required count only in the all-farms view and are flagged.
@@ -2823,6 +2925,119 @@ function renderFarmPL(Fs){
   const miss = cols.filter(c => !(c.z && c.z.area && c.z.plants)).map(c => `Farm ${c.f}`);
   $("#plFarmNote").textContent = (miss.length ? `${miss.join(", ")} chưa ghi đủ diện tích, số cây (ghi ở So sánh mùa vụ). ` : "") + "Ô tô xanh là farm tốt nhất ở dòng đó. Mỗi farm chỉ tính doanh thu, chi phí và đầu tư của chính nó.";
 }
+/* ---------- Firebase: shared data for every phone, sign-in checked by Google ----------
+   ?demo=1 keeps the old one-phone demo (data in this browser only). */
+const FB_CONFIG = {
+  apiKey: "AIzaSyDNkOVul0-l1VG_LTYceRGBq71DWrh7DbM",
+  authDomain: "so-vuon-chanh-day.firebaseapp.com",
+  projectId: "so-vuon-chanh-day",
+  storageBucket: "so-vuon-chanh-day.firebasestorage.app",
+  messagingSenderId: "663782670831",
+  appId: "1:663782670831:web:56218cf33539660fdbb61a",
+};
+const FB_VER = "13.4.0";
+const FB_URL = m => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
+const DEMO = (() => { try { const q = new URLSearchParams(location.search); if (q.has("demo")) lsSet("svcd-mode", q.get("demo") === "0" ? "" : "demo"); } catch(e){} return lsGet("svcd-mode", "") === "demo"; })();
+const MAIL = "so-vuon-chanh-day.app";
+const emailOf = u => `${userKey(u)}@${MAIL}`;
+let FB = null, fbBootstrapping = false;
+
+function toast(t, bad){
+  const el = $("#fbToast"); if (!el) return;
+  el.textContent = t; el.className = "fbtoast" + (bad ? " bad" : ""); el.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, bad ? 7000 : 3500);
+}
+const fbMsg = err => {
+  const c = (err && err.code) || "";
+  if (c.includes("network-request-failed")) return "Không có mạng. Kiểm tra wifi hoặc 4G rồi thử lại.";
+  if (c.includes("permission-denied")) return "Tài khoản của bạn không có quyền làm việc này.";
+  if (c.includes("unavailable") || c.includes("network")) return "Mất kết nối. Dữ liệu đã lưu trên máy, có mạng sẽ tự gửi lên.";
+  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found") || c.includes("invalid-login")) return "Sai tên đăng nhập hoặc mật khẩu.";
+  if (c.includes("too-many-requests")) return "Nhập sai nhiều lần. Đợi vài phút rồi thử lại.";
+  if (c.includes("email-already-in-use")) return "Tên đăng nhập này đã có người dùng.";
+  if (c.includes("weak-password")) return "Mật khẩu cần ít nhất 6 ký tự.";
+  if (c.includes("requires-recent-login")) return "Vì an toàn, đăng xuất rồi đăng nhập lại trước khi đổi mật khẩu.";
+  return (err && err.message) || "Có lỗi, thử lại.";
+};
+
+async function loadFirebase(){
+  const [A0, F, A] = await Promise.all([import(FB_URL("app")), import(FB_URL("firestore")), import(FB_URL("auth"))]);
+  const app = A0.initializeApp(FB_CONFIG);
+  let fs;
+  try { fs = F.initializeFirestore(app, {localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()}), ignoreUndefinedProperties:true}); }
+  catch(e){ fs = F.initializeFirestore(app, {ignoreUndefinedProperties:true}); }
+  FB = {A0, F, A, app, fs, auth:A.getAuth(app)};
+  return FB;
+}
+
+/* same calls as LocalDB, backed by Firestore. Writes return as soon as they are saved on the phone
+   (or fail fast when the server refuses), so saving works with weak signal in the field. */
+function FireDB(){
+  const {F, fs} = FB, mirror = {};
+  const wrap = s => ({docs: s.docs.map(d => ({id:d.id, data:() => d.data()}))});
+  const quick = p => new Promise((res, rej) => {
+    let done = false;
+    p.then(v => { if (!done){ done = true; res(v); } }, err => { if (!done){ done = true; rej(new Error(fbMsg(err))); } else toast("Không lưu được lên máy chủ: " + fbMsg(err), true); });
+    setTimeout(() => { if (!done){ done = true; res(); } }, 1500);
+  });
+  function collection(col){
+    const ref = F.collection(fs, col);
+    return {
+      async add(d){ const r = F.doc(ref); await quick(F.setDoc(r, d)); return {id:r.id}; },
+      onSnapshot(fn, onErr){
+        return F.onSnapshot(ref, s => { mirror[col] = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); fn(wrap(s)); },
+          err => { console.error(col, err); if (onErr) onErr(err); else if (!String(err && err.code).includes("permission-denied")) toast("Không tải được dữ liệu: " + fbMsg(err), true); });
+      },
+      orderBy(f, dir){ return {limit(n){ return {async get(){ return wrap(await F.getDocs(F.query(ref, F.orderBy(f, dir || "asc"), F.limit(n)))); }}; }}; },
+    };
+  }
+  function doc(path){
+    const [c, id] = path.split("/"), ref = F.doc(fs, c, id);
+    return {
+      set:d => quick(F.setDoc(ref, d)), update:d => quick(F.updateDoc(ref, d)), delete:() => quick(F.deleteDoc(ref)),
+      async get(){ const s = await F.getDoc(ref); return {id, data:() => s.exists() ? s.data() : undefined}; },
+    };
+  }
+  /* the owner loads a backup file: every collection in it replaces what is on the server */
+  async function importAll(d, opts = {}){
+    const skip = new Set(["nguoidung", "config", "saoluu", "phanquyen"]);
+    let batch = F.writeBatch(fs), n = 0;
+    const flush = async () => { if (n){ await batch.commit(); batch = F.writeBatch(fs); n = 0; } };
+    const put = async (op, ref, data) => { op === "set" ? batch.set(ref, data) : batch.delete(ref); if (++n >= 400) await flush(); };
+    for (const [col, docs] of Object.entries(d || {})){
+      if (skip.has(col) || !docs || typeof docs !== "object") continue;
+      for (const [id, data] of Object.entries(docs)) if (data && typeof data === "object" && !(opts.merge && data.sample)) await put("set", F.doc(fs, col, id), data);
+      if (!opts.merge) for (const id of Object.keys(mirror[col] || {})) if (!(id in docs)) await put("del", F.doc(fs, col, id));
+    }
+    const old = Object.fromEntries(Object.entries(d.nguoidung || {}).map(([id, a]) => [id, a && a.name]).filter(([, n2]) => n2));
+    if (Object.keys(old).length) await put("set", F.doc(fs, "config", "legacy"), {names:old, at:Date.now()});
+    await flush();
+  }
+  return {collection, doc, importAll, exportAll(){ const out = JSON.parse(JSON.stringify(mirror)); delete out.saoluu; delete out.config; return out; }};
+}
+
+/* owner creates a login for someone else without being signed out: a second, throw-away Firebase app */
+async function fbCreateUser(user, password){
+  const sec = FB.A0.initializeApp(FB_CONFIG, "tao-" + Date.now());
+  try {
+    const sa = FB.A.initializeAuth(sec, {persistence:FB.A.inMemoryPersistence});
+    const cred = await FB.A.createUserWithEmailAndPassword(sa, emailOf(user), password);
+    const uid = cred.user.uid;
+    await FB.A.signOut(sa);
+    return uid;
+  } finally { try { await FB.A0.deleteApp(sec); } catch(e){} }
+}
+/* first ever start: the person creating the project becomes the owner */
+async function fbBootstrap(name, user, password){
+  fbBootstrapping = true;
+  const cred = await FB.A.createUserWithEmailAndPassword(FB.auth, emailOf(user), password);
+  const uid = cred.user.uid, F = FB.F, b = F.writeBatch(FB.fs);
+  b.set(F.doc(FB.fs, "config", "setup"), {owner:uid, at:Date.now()});
+  b.set(F.doc(FB.fs, "nguoidung", uid), {name, user:userKey(user), tpl:"chu", farm:0, perms:ALLF, view:false, active:true, createdAt:Date.now(), createdBy:uid});
+  try { await b.commit(); }
+  catch(err){ try { await FB.A.deleteUser(cred.user); } catch(e){ await FB.A.signOut(FB.auth); } fbBootstrapping = false; throw new Error("Dự án đã có chủ farm. Đăng nhập bằng tài khoản chủ farm đã cấp cho bạn."); }
+  fbBootstrapping = false;
+}
 /* ---------- render ---------- */
 function render(){
   const s = scoped();
@@ -2960,7 +3175,7 @@ document.addEventListener("click", async ev => {
     else if (act==="import-no"){ pendingImport = null; render(); }
     else if (act==="import-yes" && pendingImport && pendingImport.data){
       await doBackup(`${today}-truoc-nap-file-${Date.now()}`);
-      LocalDB.importAll(pendingImport.data); pendingImport = null; await loadBackups(); render();
+      await db.importAll(pendingImport.data); pendingImport = null; await loadBackups(); render();
     }
     else if (act==="restore-yes"){ if (box) box.textContent = "Đang khôi phục…"; await restoreBackup(id); }
   } catch(err){ if (box) box.innerHTML = `<span class="err">Không thực hiện được: ${esc(err?.message||"lỗi")}</span>`; }
@@ -3010,11 +3225,17 @@ $("#r_date").value = today;
 const packDocs = list => list.map(({id, ...d}) => ({id, d}));
 async function doBackup(docId){
   await db.doc("saoluu/"+docId).set({at:Date.now(), by:me, count:allDocs.length, nhatky:packDocs(allDocs), nhacviec:packDocs(reminders), vattu:packDocs(vattu), kho:packDocs(khoMoves), taikhoan:packDocs(accounts), quy:packDocs(quyDocs), farminfo:packDocs(Object.entries(farmInfo).map(([id, d]) => ({id, ...d})))});
-  const all = await db.collection("saoluu").orderBy("at","desc").limit(1000).get();
-  for (const x of all.docs.slice(10)) await db.doc("saoluu/"+x.id).delete();
+  /* small index doc, so listing backups does not download every backup */
+  let meta = null; try { meta = (await db.doc("config/backup").get()).data(); } catch(e){}
+  const items = [{id:docId, at:Date.now(), count:allDocs.length}, ...((meta && meta.items) || []).filter(x => x.id !== docId)].sort((a, b) => b.at - a.at);
+  for (const x of items.slice(10)) { try { await db.doc("saoluu/"+x.id).delete(); } catch(e){} }
+  await db.doc("config/backup").set({items:items.slice(0, 10), at:Date.now()});
 }
 async function loadBackups(){
   try {
+    const m = (await db.doc("config/backup").get()).data();
+    if (m && m.items){ backups = m.items; return; }
+    if (!DEMO){ backups = []; return; }
     const snap = await db.collection("saoluu").orderBy("at","desc").limit(30).get();
     backups = snap.docs.map(x => { const d = x.data(); return {id:x.id, at:d.at, count:d.count}; });
   } catch(e){ backups = []; }
@@ -3309,7 +3530,7 @@ const LocalDB = (() => {
 /* ---------- backup to a file on this phone ---------- */
 let pendingImport = null;
 function exportFile(){
-  const blob = new Blob([JSON.stringify({app:"so-vuon-chanh-day", at:Date.now(), data:LocalDB.exportAll()}, null, 1)], {type:"application/json"});
+  const blob = new Blob([JSON.stringify({app:"so-vuon-chanh-day", at:Date.now(), data:db.exportAll()}, null, 1)], {type:"application/json"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `so-vuon-sao-luu-${today}.json`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
@@ -3324,17 +3545,20 @@ document.addEventListener("change", async e => {
 });
 
 /* ---------- boot ---------- */
-db = LocalDB;
-/* who is signed in on this device; the owner can preview another account ("viewAs") */
+db = DEMO ? LocalDB : null;
+let accLive = [], legacyNames = {}, started = false, subscribed = false;
+/* who is signed in; the owner can preview another account ("viewAs") */
 function loadSession(){
-  accList = Object.entries(LocalDB.exportAll().nguoidung || {}).map(([id, d]) => ({id, ...d})).filter(a => a && a.user);
+  accList = DEMO ? Object.entries(LocalDB.exportAll().nguoidung || {}).map(([id, d]) => ({id, ...d})).filter(a => a && a.user) : accLive;
   const sess = lsGet("svcd-session", null);
-  let acc = sess && accList.find(a => a.id === sess.id && a.active !== false);
+  const uid = DEMO ? (sess && sess.id) : (FB && FB.auth.currentUser ? FB.auth.currentUser.uid : null);
+  let acc = uid && accList.find(a => a.id === uid && a.active !== false);
   viewAs = null;
-  if (acc && sess.viewAs && acc.tpl === "chu"){ const v = accList.find(a => a.id === sess.viewAs); if (v){ viewAs = v.id; acc = v; } }
+  if (acc && sess && sess.viewAs && acc.tpl === "chu"){ const v = accList.find(a => a.id === sess.viewAs); if (v){ viewAs = v.id; acc = v; } }
   curAcc = acc || null;
+  Object.assign(names, legacyNames);
   accList.forEach(a => names[a.id] = a.name);
-  me = curAcc ? curAcc.id : ""; isOwner = !!curAcc && curAcc.tpl === "chu" && !viewAs;
+  me = curAcc ? (viewAs ? uid : curAcc.id) : ""; isOwner = !!curAcc && curAcc.tpl === "chu" && !viewAs;
   canWrite = !!curAcc && !curAcc.view && curAcc.tpl !== "doitac";
   myName = curAcc && curAcc.tpl !== "chu" ? curAcc.name : "";
   seeMoney = can("quy"); partner = !!curAcc && homeOf() === "doitac";
@@ -3346,77 +3570,120 @@ user = {
 };
 /* pins sent in a link (#chon=1&f1=lat,lng,name…) from the earlier Sổ Vườn page */
 function readLink(){
+  if (!curAcc) return;
   let h; try { h = new URLSearchParams(location.hash.slice(1)); } catch(e){ return; }
   let got = false;
   ["1","2","3"].forEach(k => {
-    const v = h.get("f"+k); if (!v) return;
+    const v = h.get("f"+k); if (!v || !isOwner) return;
     const [la, ln, ...nm] = v.split(","); const lat = +la, lng = +ln;
     if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180){
-      LocalDB.doc("ghimvitri/"+k).set({name:nm.join(",").trim() || `Farm ${k}`, lat, lng, at:Date.now(), by:me}); got = true;
+      db.doc("ghimvitri/"+k).set({name:nm.join(",").trim() || `Farm ${k}`, lat, lng, at:Date.now(), by:me}); got = true;
     }
   });
   const c = h.get("chon"); if (["1","2","3"].includes(c)){ wxSel = c; lsSet("svcd-wx", c); }
-  if (got || c){ try { history.replaceState(null, "", location.pathname); } catch(e){} setTimeout(() => go("weather"), 0); }
+  if (got || c){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} setTimeout(() => go("weather"), 0); }
 }
-readLink();
 window.addEventListener("hashchange", readLink);
 
-$("#aiNote").innerHTML = `${ic("info")}Bản demo trả lời bằng bộ lọc có sẵn, chưa dùng AI, nên hiểu các câu về lịch phun, bón, trồng, xuất hàng, cách ly, nhắc việc. Gõ không dấu cũng được.`;
-async function startApp(){
-  if (!Object.keys(LocalDB.exportAll().nguoidung || {}).length) await seedAccounts();
-  if (!lsGet("svcd-seeded-tm", false)){ const d = await LocalDB.doc("taikhoan/tienmat").get(); if (!d.data()) await LocalDB.doc("taikhoan/tienmat").set({name:"Tiền mặt", kind:"tienmat", open:0, createdAt:Date.now(), createdBy:"demo-chu"}); lsSet("svcd-seeded-tm", true); }
-  loadSession();
+$("#aiNote").innerHTML = `${ic("info")}Hỏi nhanh trả lời bằng bộ lọc có sẵn, chưa dùng AI, nên hiểu các câu về lịch phun, bón, trồng, xuất hàng, cách ly, nhắc việc, kho. Gõ không dấu cũng được.`;
+/* once the account is known: apply its permissions and start listening to the data it may see */
+function afterLogin(){
   if (canWrite === false){ $("#entryForm").hidden = true; $("#readOnlyNote").hidden = false; }
   applyRole(); applyPerms();
   go(curAcc ? homeOf() : "dangnhap");
+  if (curAcc){ subscribeAll(); readLink(); setTimeout(() => wLoad(false), 300); }
+}
+async function startApp(){
+  setLoginMode();
+  $("#loadSample").hidden = !DEMO;
+  $("#modeNote").textContent = DEMO
+    ? "Đây là bản demo: tài khoản và dữ liệu chỉ lưu trên máy này, các máy khác không thấy. Mở bản thật bằng đường link không có ?demo=1."
+    : "Bản thật: dữ liệu lưu trên máy chủ Firebase, mọi điện thoại đăng nhập đều thấy cùng một dữ liệu. Quyền của từng tài khoản được máy chủ kiểm tra.";
+  if (DEMO){
+    if (!Object.keys(LocalDB.exportAll().nguoidung || {}).length) await seedAccounts();
+    if (!lsGet("svcd-seeded-tm", false)){ const d = await LocalDB.doc("taikhoan/tienmat").get(); if (!d.data()) await LocalDB.doc("taikhoan/tienmat").set({name:"Tiền mặt", kind:"tienmat", open:0, createdAt:Date.now(), createdBy:"demo-chu"}); lsSet("svcd-seeded-tm", true); }
+    loadSession(); afterLogin(); return;
+  }
+  go("dangnhap");
+  const msg = $("#loginMsg"); msg.className = "formmsg"; msg.textContent = "Đang kết nối máy chủ…";
+  const bye = lsGet("svcd-logoutmsg", ""); lsSet("svcd-logoutmsg", "");
+  try { await loadFirebase(); }
+  catch(e){ console.error(e); msg.className = "formmsg err"; msg.textContent = "Không kết nối được máy chủ. Kiểm tra mạng (wifi hoặc 4G) rồi mở lại app."; return; }
+  db = FireDB(); msg.textContent = bye; if (bye) msg.className = "formmsg err";
+  FB.A.onAuthStateChanged(FB.auth, async u => {
+    if (fbBootstrapping) return;
+    if (!u){ if (started) location.reload(); return; }
+    if (started) return;
+    msg.className = "formmsg"; msg.textContent = "Đang tải tài khoản…";
+    let a = null;
+    try { a = (await db.doc("nguoidung/" + u.uid).get()).data(); } catch(e){ console.error(e); }
+    const out = async t => { await FB.A.signOut(FB.auth); msg.className = "formmsg err"; msg.textContent = t; };
+    if (!a) return out("Tài khoản này chưa được chủ farm cấp quyền dùng app.");
+    if (a.active === false) return out("Tài khoản này đang bị khóa. Liên hệ chủ farm.");
+    started = true; msg.textContent = "";
+    accLive = [{id:u.uid, ...a}];
+    try { const lg = (await db.doc("config/legacy").get()).data(); if (lg && lg.names) legacyNames = lg.names; } catch(e){}
+    loadSession(); afterLogin();
+    if (isOwner){ try { const t = await db.doc("taikhoan/tienmat").get(); if (!t.data()) await db.doc("taikhoan/tienmat").set({name:"Tiền mặt", kind:"tienmat", open:0, createdAt:Date.now(), createdBy:me}); } catch(e){} }
+  });
 }
 startApp();
 if (!window.lucide) window.addEventListener("load", icons);
-db.collection("nhatky").onSnapshot(snap => {
-  allDocs = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(e => e && e.date && e.type);
-  entries = allDocs.filter(e => !e.deleted); trash = allDocs.filter(e => e.deleted);
-  gotEntries = true; render(); maybeBackup();
-});
-db.collection("nguoidung").onSnapshot(() => {
-  const before = curAcc && JSON.stringify(curAcc);
-  loadSession();
-  if (curAcc && before !== JSON.stringify(curAcc)){ applyRole(); applyPerms(); if (!canScreen(screen)) go(homeOf()); }
-  if (!curAcc && screen !== "dangnhap") go("dangnhap");
-  render();
-});
-db.collection("ghimvitri").onSnapshot(snap => {
-  pins = Object.fromEntries(snap.docs.map(x => [x.id, x.data()]));
-  render(); if (screen === "weather") wEnsure();
-});
-db.collection("nhacviec").onSnapshot(snap => {
-  reminders = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(r => r && r.title);
-  gotRems = true; render(); maybeBackup();
-});
-db.collection("vattu").onSnapshot(snap => {
-  vattu = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(v => v && v.name);
-  render();
-});
-db.collection("kho").onSnapshot(snap => {
-  khoMoves = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(m => m && m.item && m.date);
-  render();
-});
-db.collection("taikhoan").onSnapshot(snap => {
-  accounts = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(a => a && a.name).sort((a, b) => (a.kind === "tienmat" ? 0 : 1) - (b.kind === "tienmat" ? 0 : 1) || (a.createdAt || 0) - (b.createdAt || 0));
-  render();
-});
-db.collection("quy").onSnapshot(snap => {
-  quyDocs = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(q => q && q.date && q.kind);
-  render();
-});
-db.collection("farminfo").onSnapshot(snap => {
-  farmInfo = Object.fromEntries(snap.docs.map(x => [x.id, x.data()]).filter(([, d]) => d));
-  render();
-});
-db.collection("thucte").onSnapshot(snap => {
-  actuals = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(a => a && a.date);
-  if (screen === "weather") renderActuals(), icons();
-});
-setTimeout(() => wLoad(false), 300);
+function subscribeAll(){
+  if (subscribed) return; subscribed = true;
+  db.collection("nguoidung").onSnapshot(snap => {
+    const list = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(a => a && a.user);
+    const before = curAcc && JSON.stringify(curAcc);
+    if (!DEMO) accLive = list;
+    loadSession();
+    if (!curAcc){ if (DEMO) go("dangnhap"); else { lsSet("svcd-logoutmsg", "Tài khoản của bạn đã bị khóa hoặc thu hồi quyền. Liên hệ chủ farm."); logout(); } return; }
+    if (before !== JSON.stringify(curAcc)){ applyRole(); applyPerms(); if (!canScreen(screen)) go(homeOf()); }
+    render();
+  }, async err => {
+    /* the server stops answering a locked account: check our own record, then sign out */
+    if (DEMO || !String(err && err.code).includes("permission-denied")) return;
+    let a = null; try { a = (await db.doc("nguoidung/" + FB.auth.currentUser.uid).get()).data(); } catch(e){}
+    if (!a || a.active === false){ lsSet("svcd-logoutmsg", "Tài khoản của bạn đã bị khóa. Liên hệ chủ farm."); logout(); }
+  });
+  db.collection("nhatky").onSnapshot(snap => {
+    allDocs = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(e => e && e.date && e.type);
+    entries = allDocs.filter(e => !e.deleted); trash = allDocs.filter(e => e.deleted);
+    gotEntries = true; render(); maybeBackup();
+  });
+  db.collection("ghimvitri").onSnapshot(snap => {
+    pins = Object.fromEntries(snap.docs.map(x => [x.id, x.data()]));
+    render(); if (screen === "weather") wEnsure();
+  });
+  db.collection("nhacviec").onSnapshot(snap => {
+    reminders = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(r => r && r.title);
+    gotRems = true; render(); maybeBackup();
+  });
+  db.collection("vattu").onSnapshot(snap => {
+    vattu = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(v => v && v.name);
+    render();
+  });
+  db.collection("kho").onSnapshot(snap => {
+    khoMoves = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(m => m && m.item && m.date);
+    render();
+  });
+  db.collection("taikhoan").onSnapshot(snap => {
+    accounts = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(a => a && a.name).sort((a, b) => (a.kind === "tienmat" ? 0 : 1) - (b.kind === "tienmat" ? 0 : 1) || (a.createdAt || 0) - (b.createdAt || 0));
+    render();
+  });
+  /* money: only for accounts allowed to see it (the server refuses the others) */
+  if (DEMO || can("quy") || can("baocao") || can("sosanh")) db.collection("quy").onSnapshot(snap => {
+    quyDocs = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(q => q && q.date && q.kind);
+    render();
+  });
+  db.collection("farminfo").onSnapshot(snap => {
+    farmInfo = Object.fromEntries(snap.docs.map(x => [x.id, x.data()]).filter(([, d]) => d));
+    render();
+  });
+  db.collection("thucte").onSnapshot(snap => {
+    actuals = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(a => a && a.date);
+    if (screen === "weather") renderActuals(), icons();
+  });
+}
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
