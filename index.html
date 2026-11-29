@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sổ Vườn Chanh Dây</title>
+<title>Măng Đỏ FarmStay</title>
 <meta name="description" content="Nhật ký và dashboard vườn chanh dây: xuất hàng, lịch phun thuốc, bón phân, trồng cây, thời tiết nhiều nguồn.">
 <meta name="theme-color" content="#21a038">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Sổ Vườn">
+<meta name="apple-mobile-web-app-title" content="Măng Đỏ FarmStay">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
 <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 <style>
@@ -126,6 +126,20 @@ textarea{resize:vertical}
 .fbtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;max-width:min(92vw,460px);padding:12px 16px;border-radius:14px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .fbtoast.bad{background:var(--red);color:#fff}
 .brandlogo{display:block;width:min(200px,56vw);height:auto;margin:0 auto 4px;border-radius:20px;background:#fff;padding:6px}
+.hstrip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.hcell{flex:none;scroll-snap-align:start;display:grid;justify-items:center;gap:4px;min-width:64px;padding:10px 6px;border-radius:16px;border:1px solid var(--line);background:var(--card,#fff);font:inherit;color:inherit;cursor:pointer}
+.hcell[aria-pressed=true]{border-color:var(--green);background:var(--green-soft)}
+.hcell .hh{font-size:12px;font-weight:700;color:var(--muted)}
+.hcell svg.lucide{width:26px;height:26px}
+.hcell b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--fg)}
+.hcell .hr{font-size:11px;color:var(--blue);font-weight:700;min-height:14px}
+.sky-sun{color:#e0a100}
+.sky-night{color:#5b6b8c}
+.sky-cloud{color:#7b8794}
+.sky-rain{color:var(--blue)}
+.sky-maybe{color:#5d8fc7}
+.hdet{margin-top:4px}
+.hdh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--green-d);font-weight:700;text-decoration:underline;cursor:pointer}
 .dcard.big small{font-size:12px;color:var(--muted);font-weight:600}
 .pltable td svg.lucide{width:15px;height:15px;vertical-align:-2px;margin-right:6px;color:var(--muted)}
@@ -582,7 +596,7 @@ a{color:inherit}
         </form>
       </div>
       <div class="section"><h2>Có nên phun thuốc hôm nay?</h2><div id="wxAlert"></div></div>
-      <div class="section"><h2>Theo khung 3 giờ <small>bấm để xem từng nguồn</small></h2><div id="wxSlots" class="slots"></div></div>
+      <div class="section"><h2>Theo từng giờ <small>vuốt ngang, bấm một giờ để xem từng nguồn</small></h2><div id="wxSlots" class="hstrip"></div><div id="wxHour"></div></div>
       <div class="section"><h2>7 ngày tới</h2><ul class="days" id="wxDays"></ul></div>
       <div class="section"><h2>Ghi thời tiết thực tế <small>để kiểm chứng dự báo</small></h2>
         <form id="ttForm" class="remform" novalidate>
@@ -603,7 +617,7 @@ a{color:inherit}
         <div class="wgrid">
           <label class="f">Số nguồn tối thiểu<select id="rMin"></select></label>
           <label class="f">Tỉ lệ đồng thuận<select id="rPct"></select></label>
-          <label class="f">Tính là mưa (3 giờ) từ<select id="rMm"></select></label>
+          <label class="f">Tính là mưa (1 giờ) từ<select id="rMm"></select></label>
           <label class="f">Gió giật không nên phun từ<select id="rGust"></select></label>
         </div>
         <p class="hint" id="ruleText"></p>
@@ -905,7 +919,7 @@ a{color:inherit}
     <div class="sheet flat">
       <form class="section loginbox" id="loginForm" novalidate>
         <img src="logo-duoc-vuong.png" alt="Dược Vương, chanh dây xứ lạnh thượng hạng" class="brandlogo" width="560" height="683">
-        <h2 style="border:0;text-align:center;justify-content:center;margin:0">Sổ Vườn Chanh Dây</h2>
+        <h2 style="border:0;text-align:center;justify-content:center;margin:0">Măng Đỏ FarmStay</h2>
         <p class="hint" style="text-align:center;margin:0 0 14px">Đăng nhập bằng tài khoản chủ farm cấp cho bạn</p>
         <label class="f"><span class="lt"><i data-lucide="user-round"></i>Tên đăng nhập</span><input id="l_user" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="VD: farm2"></label>
         <label class="f"><span class="lt"><i data-lucide="key-round"></i><span id="l_pinLbl">Mật khẩu</span></span><input id="l_pin" type="password" autocomplete="current-password" maxlength="64"></label>
@@ -1219,12 +1233,12 @@ const W_MODELS = [
   {k:"mf", n:"ARPEGE", c:"Pháp", ids:["meteofrance_seamless","meteofrance_arpege_world"]},
   {k:"gem", n:"GEM", c:"Canada", ids:["gem_seamless","gem_global"]},
 ];
-const W_VARS = "precipitation,temperature_2m,wind_speed_10m,wind_gusts_10m,relative_humidity_2m";
+const W_VARS = "precipitation,temperature_2m,wind_speed_10m,wind_gusts_10m,relative_humidity_2m,cloud_cover";
 const W_API = "https://api.open-meteo.com/v1/forecast";
 const W_VERD = {mua:{n:"Mưa", i:"cloud-rain", c:"v-mua"}, kho:{n:"Không mưa", i:"sun", c:"v-kho"}, chua:{n:"Chưa chắc chắn", i:"circle-help", c:"v-chua"}, thieu:{n:"Thiếu nguồn", i:"circle-slash", c:"v-thieu"}};
 const DEFAULT_PIN = {lat:14.61, lng:108.27};
 let pins = {}, wxSel = lsGet("svcd-wx", null), gpsLoc = null, wData = null, wLoading = false;
-let wRules = Object.assign({min:3, pct:70, mm:0.5, gust:25}, lsGet("svcd-wrules", {}));
+let wRules = Object.assign({min:3, pct:70, mm:0.5, mmH:0.2, gust:25}, lsGet("svcd-wrules", {}));
 let actuals = [];
 
 function pinOf(f){
@@ -1294,7 +1308,7 @@ function wDecide(vals, thr){
   const v = n < wRules.min ? "thieu" : (rain >= wRules.min && rain/n >= need) ? "mua" : (dry >= wRules.min && dry/n >= need) ? "kho" : "chua";
   const pick = k => av.map(x => x[k]).filter(x => x !== null && x !== undefined);
   return {v, n, rain, dry, t:wMedian(pick("t")), tmax:wMedian(pick("tmax")), tmin:wMedian(pick("tmin")),
-    gust:wMedian(pick("gust")), wind:wMedian(pick("wind")), hum:wMedian(pick("hum")), mm:wMedian(av.filter(x => x.mm >= thr).map(x => x.mm))};
+    gust:wMedian(pick("gust")), wind:wMedian(pick("wind")), hum:wMedian(pick("hum")), cc:wMedian(pick("cc")), mm:wMedian(av.filter(x => x.mm >= thr).map(x => x.mm))};
 }
 function wSlice(r, idx){
   if (!r.ok) return null;
@@ -1302,27 +1316,28 @@ function wSlice(r, idx){
   const p = idx.map(i => H.precipitation ? H.precipitation[i] : null);
   if (!nn(p).length) return null;
   const t = nn(idx.map(i => H.temperature_2m?.[i])), w = nn(idx.map(i => H.wind_speed_10m?.[i])),
-        g = nn(idx.map(i => H.wind_gusts_10m?.[i])), u = nn(idx.map(i => H.relative_humidity_2m?.[i]));
+        g = nn(idx.map(i => H.wind_gusts_10m?.[i])), u = nn(idx.map(i => H.relative_humidity_2m?.[i])), cc = nn(idx.map(i => H.cloud_cover?.[i]));
   return {mm:nn(p).reduce((a,b) => a+b, 0), t:t.length ? t[Math.floor(t.length/2)] : null,
     tmax:t.length ? Math.max(...t) : null, tmin:t.length ? Math.min(...t) : null,
-    wind:w.length ? Math.max(...w) : null, gust:g.length ? Math.max(...g) : null, hum:u.length ? Math.max(...u) : null};
+    wind:w.length ? Math.max(...w) : null, gust:g.length ? Math.max(...g) : null, hum:u.length ? Math.max(...u) : null,
+    cc:cc.length ? cc.reduce((a, b) => a + b, 0) / cc.length : null};
 }
 function wBuild(){
   const ref = wData.res.find(r => r.ok), times = ref.h.time;
-  const d = new Date(), slotStart = `${iso(d)}T${pad(Math.floor(d.getHours()/3)*3)}:00`;
+  const d = new Date(), slotStart = `${iso(d)}T${pad(d.getHours())}:00`;
   const slots = [];
-  for (let i = 0; i < times.length && slots.length < 16; i++){
-    if (+times[i].slice(11,13) % 3 !== 0 || times[i] < slotStart) continue;
-    const idx = [i, i+1, i+2].filter(j => j < times.length);
-    const vals = wData.res.map(r => wSlice(r, idx));
-    slots.push({time:times[i], vals, d:wDecide(vals, wRules.mm)});
+  for (let i = 0; i < times.length && slots.length < 24; i++){
+    if (times[i] < slotStart) continue;
+    const vals = wData.res.map(r => wSlice(r, [i]));
+    slots.push({time:times[i], vals, d:wDecide(vals, wRules.mmH)});
   }
   const byDay = {};
   times.forEach((t, i) => { (byDay[t.slice(0,10)] ||= []).push(i); });
   const days = Object.entries(byDay).slice(0,7).map(([date, idx]) => {
     const work = idx.filter(i => { const h = +times[i].slice(11,13); return h >= 6 && h <= 17; });
-    const vals = wData.res.map(r => wSlice(r, idx));
-    return {date, vals, d:wDecide(vals, 1), work:wDecide(wData.res.map(r => wSlice(r, work)), 1)};
+    const vals = wData.res.map(r => wSlice(r, idx)), day = idx.filter(i => { const h = +times[i].slice(11,13); return h >= 6 && h <= 18; });
+    const dd = wDecide(vals, 1); dd.cc = wDecide(wData.res.map(r => wSlice(r, day)), 1).cc;
+    return {date, vals, d:dd, work:wDecide(wData.res.map(r => wSlice(r, work)), 1)};
   });
   return {slots, days};
 }
@@ -1338,16 +1353,27 @@ function wSprayDay(d){
 function wSprayToday(B){
   const today0 = B.days[0].date;
   const day = B.slots.filter(s => s.time.startsWith(today0) && +s.time.slice(11,13) >= 6 && +s.time.slice(11,13) <= 15);
-  const hh = s => `${+s.time.slice(11,13)}h`;
+  const hh = s => +s.time.slice(11,13);
   const good = day.filter(s => s.d.v === "kho" && (s.d.gust ?? 0) < wRules.gust*0.7).map(hh);
   const rainy = day.filter(s => s.d.v === "mua").map(hh), windy = day.filter(s => (s.d.gust ?? 0) >= wRules.gust).map(hh);
   if (!day.length) return {c:"a-mid", i:"moon", t:"Hết giờ phun hôm nay", why:"Xem gợi ý các ngày tới bên dưới."};
-  if (good.length >= 2) return {c:"a-ok", i:"circle-check", t:"Nên phun", why:`Các nguồn thống nhất khô ráo, gió nhẹ vào ${good.join(", ")}.`};
-  if (good.length === 1) return {c:"a-mid", i:"triangle-alert", t:"Cân nhắc", why:`Chỉ khung ${good[0]} là khô ráo chắc chắn.`};
-  return {c:"a-no", i:"ban", t:"Không nên phun", why: rainy.length ? `Đủ nguồn đồng thuận có mưa lúc ${rainy.join(", ")}.` : windy.length ? `Gió giật mạnh lúc ${windy.join(", ")}.` : "Các nguồn chưa thống nhất, chưa đủ chắc để phun."};
+  const span = hs => { const out = []; hs.forEach(h => { const l = out[out.length - 1]; if (l && l[1] === h - 1) l[1] = h; else out.push([h, h]); }); return out.map(([a, b]) => a === b ? `${a}h` : `${a}h–${b + 1}h`).join(", "); };
+  if (good.length >= 3) return {c:"a-ok", i:"circle-check", t:"Nên phun", why:`Các nguồn thống nhất khô ráo, gió nhẹ vào ${span(good)}.`};
+  if (good.length) return {c:"a-mid", i:"triangle-alert", t:"Cân nhắc", why:`Chỉ ${span(good)} là khô ráo chắc chắn.`};
+  return {c:"a-no", i:"ban", t:"Không nên phun", why: rainy.length ? `Đủ nguồn đồng thuận có mưa lúc ${span(rainy)}.` : windy.length ? `Gió giật mạnh lúc ${span(windy)}.` : "Các nguồn chưa thống nhất, chưa đủ chắc để phun."};
 }
 const wLabel = t => { const d = new Date(t.slice(0,10)+"T00:00"); return `${WDS[d.getDay()]} ${t.slice(8,10)}/${t.slice(5,7)}`; };
-const wIcon = (d, h) => d.v === "kho" ? (h >= 18 || h < 6 ? "moon" : "sun") : W_VERD[d.v].i;
+const wNight = h => h >= 18 || h < 6;
+function wSky(d, h){
+  const n = wNight(h), cc = d.cc;
+  if (d.v === "mua") return d.mm !== null && d.mm < 1 ? {i:"cloud-drizzle", n:"Mưa nhỏ", c:"rain"} : {i:"cloud-rain", n:"Mưa", c:"rain"};
+  if (d.v === "chua") return {i:n ? "cloud-moon-rain" : "cloud-sun-rain", n:"Có thể mưa", c:"maybe"};
+  if (d.v === "thieu") return {i:"circle-slash", n:"Thiếu nguồn", c:"none"};
+  if (cc === null || cc === undefined || cc < 25) return {i:n ? "moon" : "sun", n:n ? "Trời quang" : "Nắng", c:n ? "night" : "sun"};
+  if (cc < 70) return {i:n ? "cloud-moon" : "cloud-sun", n:"Ít mây", c:n ? "night" : "sun"};
+  return {i:"cloud", n:"Nhiều mây", c:"cloud"};
+}
+const wIcon = (d, h) => wSky(d, h).i;
 
 function renderWeatherBits(){
   const now = new Date();
@@ -1357,10 +1383,21 @@ function renderWeatherBits(){
   try {
     const B = wBuild(), s0 = B.slots[0], a = wSprayToday(B);
     if (s0){ $("#badgeIcon").innerHTML = ic(wIcon(s0.d, +s0.time.slice(11,13))); $("#badgeTemp").textContent = `${wRound(s0.d.t)}°`; }
-    $("#stripCond").innerHTML = `${esc(wData.loc.name)} · ${s0 ? W_VERD[s0.d.v].n : ""}<br><span class="advice ${a.c}">${ic(a.i)}${a.t} hôm nay</span>`;
+    $("#stripCond").innerHTML = `${esc(wData.loc.name)} · ${s0 ? wSky(s0.d, +s0.time.slice(11,13)).n : ""}<br><span class="advice ${a.c}">${ic(a.i)}${a.t}${a.t.includes("hôm nay") ? "" : " hôm nay"}</span>`;
     icons();
   } catch(e){}
 }
+let wHourSel = null;
+function wHourDetail(B){
+  const x = (B || wBuild()).slots.find(y => y.time === wHourSel); if (!x){ $("#wxHour").innerHTML = ""; return; }
+  const hr = +x.time.slice(11,13), sky = wSky(x.d, hr);
+  $("#wxHour").innerHTML = `<div class="hdet"><div class="hdh"><b>${hr}h–${hr+1}h ${x.time.startsWith(today) ? "hôm nay" : wLabel(x.time)}</b><span class="vpill ${W_VERD[x.d.v].c}">${ic(sky.i)}${sky.n}</span><span class="sub">${x.d.rain}/${x.d.n} nguồn báo mưa · gió giật ${wRound(x.d.gust)} km/h${x.d.cc !== null && x.d.cc !== undefined ? ` · mây ${wRound(x.d.cc)}%` : ""}</span></div>
+    <div class="tblwrap"><table class="mtable"><thead><tr><th>Nguồn</th><th>Nước</th><th class="num">Mưa 1h</th><th class="num">Nhiệt</th><th class="num">Gió giật</th><th class="num">Mây</th></tr></thead><tbody>
+    ${W_MODELS.map((m, i) => { const v = x.vals[i]; return `<tr><td><b>${m.n}</b></td><td>${m.c}</td>${!v ? `<td class="num" colspan="4">Không có dữ liệu</td>` : `<td class="num" style="${v.mm >= wRules.mmH ? "color:var(--blue);font-weight:700" : ""}">${wRound(v.mm, 1)} mm</td><td class="num">${wRound(v.t)}°</td><td class="num">${wRound(v.gust)}</td><td class="num">${v.cc === null ? "–" : wRound(v.cc) + "%"}</td>`}</tr>`; }).join("")}
+    </tbody></table></div></div>`;
+  icons();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-whour]"); if (!b) return; wHourSel = b.dataset.whour; document.querySelectorAll("[data-whour]").forEach(x => x.setAttribute("aria-pressed", x === b)); wHourDetail(); });
 function renderWeather(){
   const loc = curLoc(), sel = wxSel === "gps" && gpsLoc ? "gps" : loc.key;
   $("#wxLocs").innerHTML = ["1","2","3"].map(f => { const p = pinOf(f);
@@ -1369,7 +1406,7 @@ function renderWeather(){
   $("#windyLink").href = `https://www.windy.com/?${loc.lat.toFixed(3)},${loc.lng.toFixed(3)},11`;
   $("#pinEditBtn").hidden = !isOwner || sel === "gps";
   fillRuleSelects();
-  $("#ruleText").textContent = `Đang dùng: báo Mưa khi ít nhất ${wRules.min} nguồn báo mưa và chiếm từ ${wRules.pct}% số nguồn có dữ liệu. Không mưa cũng tính tương tự. Còn lại là Chưa chắc chắn.`;
+  $("#ruleText").textContent = `Đang dùng (mỗi giờ): một nguồn tính là có mưa khi báo từ ${String(wRules.mmH).replace(".", ",")} mm trong giờ đó. Báo Mưa khi ít nhất ${wRules.min} nguồn báo mưa và chiếm từ ${wRules.pct}% số nguồn có dữ liệu. Không mưa cũng tính tương tự. Còn lại là Chưa chắc chắn.`;
   renderActuals();
   if (!wData || !wSame(wData.loc, loc)){
     $("#wxNow").innerHTML = `<div class="loc">${ic("loader")}${esc(loc.name)} · đang tải dự báo…</div>`;
@@ -1386,26 +1423,23 @@ function renderWeather(){
     const hr = +s0.time.slice(11,13);
     $("#wxNow").innerHTML = `<div class="loc">${ic(loc.key==="gps"?"locate-fixed":"map-pin")}${esc(loc.name)}${loc.pinned?"":" · chưa ghim, đang dùng Măng Đen"}</div>
       <div class="tmp">${wRound(s0.d.t)}°</div>
-      <div class="cond">${W_VERD[s0.d.v].n} · ${s0.d.rain}/${s0.d.n} nguồn báo mưa (${hr}h–${hr+3}h)</div>
-      <div class="icon">${ic(wIcon(s0.d, hr))}</div>
+      <div class="cond">${wSky(s0.d, hr).n} · ${s0.d.rain}/${s0.d.n} nguồn báo mưa (${hr}h–${hr+1}h)</div>
+      <div class="icon sky-${wSky(s0.d, hr).c}">${ic(wIcon(s0.d, hr))}</div>
       <div class="meta"><span>${ic("thermometer")}${wRound(d0.d.tmin)}° – ${wRound(d0.d.tmax)}°</span><span>${ic("wind")}Gió ${wRound(s0.d.wind)} km/h</span><span>${ic("tornado")}Giật ${wRound(s0.d.gust)} km/h</span><span>${ic("droplets")}Ẩm ${wRound(s0.d.hum)}%</span></div>`;
   }
   const a = wSprayToday(B), next = B.days.slice(1).find(d => wSprayDay(d.work).c === "a-ok");
   const bg = a.c==="a-no"?"var(--red-soft)":a.c==="a-mid"?"var(--amber-soft)":"var(--green-soft)", col = a.c==="a-no"?"var(--red)":a.c==="a-mid"?"var(--amber)":"var(--green)";
   $("#wxAlert").innerHTML = `<div class="alert" style="background:${bg}"><span class="ic" style="color:${col}">${ic(a.i)}</span><div><b style="color:${col}">${a.t}</b><span>${a.why}${a.c!=="a-ok"&&next?` Ngày phun tốt tiếp theo: ${wLabel(next.date)}.`:""}</span></div></div>`;
-  $("#wxSlots").innerHTML = B.slots.map(s => { const hr = +s.time.slice(11,13);
-    return `<details class="slot"><summary>
-      <span class="sh">${hr}h<br><span class="sub" style="font-weight:500;font-size:11px">${s.time.startsWith(d0.date)?"Hôm nay":wLabel(s.time)}</span></span>
-      <span class="mid"><span class="top"><span class="vpill ${W_VERD[s.d.v].c}">${ic(wIcon(s.d,hr))}${W_VERD[s.d.v].n}</span><span class="tmp">${wRound(s.d.t)}°</span>${s.d.v==="mua"&&s.d.mm?`<span class="sub">~${wRound(s.d.mm,1)} mm</span>`:""}</span>
-        <span class="votes">${s.vals.map(v => `<span class="vd ${!v?"x":v.mm>=wRules.mm?"r":"d"}"></span>`).join("")}<span>${s.d.rain}/${s.d.n} báo mưa</span></span></span>
-      <span class="chev">${ic("chevron-right")}</span></summary>
-      <div class="tblwrap"><table class="mtable"><thead><tr><th>Nguồn</th><th>Nước</th><th class="num">Mưa 3h</th><th class="num">Nhiệt</th><th class="num">Gió giật</th></tr></thead><tbody>
-      ${W_MODELS.map((m, i) => { const v = s.vals[i]; return `<tr><td><b>${m.n}</b></td><td>${m.c}</td>${!v?`<td class="num" colspan="3">Không có dữ liệu</td>`:`<td class="num" style="${v.mm>=wRules.mm?"color:var(--blue);font-weight:700":""}">${wRound(v.mm,1)} mm</td><td class="num">${wRound(v.t)}°</td><td class="num">${wRound(v.gust)} km/h</td>`}</tr>`; }).join("")}
-      </tbody></table></div></details>`; }).join("");
+  if (!B.slots.some(x => x.time === wHourSel)) wHourSel = B.slots[0] ? B.slots[0].time : null;
+  $("#wxSlots").innerHTML = B.slots.map((x, k) => { const hr = +x.time.slice(11,13), sky = wSky(x.d, hr);
+    const label = k === 0 ? "Bây giờ" : hr === 0 ? wLabel(x.time).split(" ")[0] : `${hr}h`;
+    return `<button type="button" class="hcell sky-${sky.c}" data-whour="${x.time}" aria-pressed="${x.time === wHourSel}" title="${esc(sky.n)}">
+      <span class="hh">${label}</span>${ic(sky.i)}<b>${wRound(x.d.t)}°</b><span class="hr">${x.d.v === "mua" && x.d.mm ? `${wRound(x.d.mm, 1)} mm` : x.d.v === "chua" ? `${x.d.rain}/${x.d.n}` : "&nbsp;"}</span></button>`; }).join("");
+  wHourDetail(B);
   $("#wxDays").innerHTML = B.days.map((d, i) => { const sp = wSprayDay(d.work);
     return `<li class="day"><div class="dn">${i===0?"Hôm nay":WDS[new Date(d.date+"T00:00").getDay()]}<small>${vnShort(d.date)}</small></div>
-      <div class="di" style="color:${d.d.v==="kho"?"var(--amber)":"var(--blue)"}">${ic(wIcon(d.d,12))}</div>
-      <div class="dr"><b style="color:var(--fg)">${W_VERD[d.d.v].n}</b> · ${d.d.rain}/${d.d.n} báo mưa<br><span class="advice ${sp.c}" style="margin-top:3px">${ic(sp.i)}${sp.t}</span><br><span class="sub">${esc(sp.why)}</span></div>
+      <div class="di sky-${wSky(d.d,12).c}">${ic(wIcon(d.d,12))}</div>
+      <div class="dr"><b style="color:var(--fg)">${wSky(d.d,12).n}</b> · ${d.d.rain}/${d.d.n} báo mưa<br><span class="advice ${sp.c}" style="margin-top:3px">${ic(sp.i)}${sp.t}</span><br><span class="sub">${esc(sp.why)}</span></div>
       <div class="dt">${wRound(d.d.tmax)}° <small>${wRound(d.d.tmin)}°</small></div></li>`; }).join("");
   icons();
 }
@@ -1415,11 +1449,11 @@ function fillRuleSelects(){
   const opt = (id, list, cur, f) => { $(id).innerHTML = list.map(v => `<option value="${v}" ${v==cur?"selected":""}>${f(v)}</option>`).join(""); };
   opt("#rMin", [1,2,3,4,5], wRules.min, v => `${v} nguồn`);
   opt("#rPct", [50,60,70,80,90,100], wRules.pct, v => `${v}%`);
-  opt("#rMm", [0.2,0.5,1,2,5], wRules.mm, v => `${String(v).replace(".",",")} mm`);
+  opt("#rMm", [0.1,0.2,0.5,1,2], wRules.mmH, v => `${String(v).replace(".",",")} mm`);
   opt("#rGust", [15,20,25,30,40], wRules.gust, v => `${v} km/h`);
 }
 ["#rMin","#rPct","#rMm","#rGust"].forEach(id => $(id).addEventListener("change", () => {
-  wRules = {min:+$("#rMin").value, pct:+$("#rPct").value, mm:+$("#rMm").value, gust:+$("#rGust").value};
+  wRules = {...wRules, min:+$("#rMin").value, pct:+$("#rPct").value, mmH:+$("#rMm").value, gust:+$("#rGust").value};
   lsSet("svcd-wrules", wRules); renderWeather(); renderWeatherBits();
 }));
 
@@ -2698,7 +2732,7 @@ $("#setupForm").addEventListener("submit", async ev => {
 });
 function setLoginMode(){
   $("#l_pinLbl").textContent = DEMO ? "Mã PIN" : "Mật khẩu";
-  $("#l_pin").setAttribute("inputmode", DEMO ? "numeric" : "text"); $("#l_pin").maxLength = DEMO ? 6 : 64; $("#l_pin").placeholder = DEMO ? "4–6 số" : "Mật khẩu chủ farm cấp";
+  $("#l_pin").setAttribute("inputmode", DEMO ? "numeric" : "text"); $("#l_pin").maxLength = DEMO ? 6 : 64; $("#l_pin").placeholder = DEMO ? "4–6 số" : "Nhập Mật Khẩu Của Bạn";
   $("#setupLine").hidden = DEMO; $("#demoLine").hidden = !DEMO;
   $("#pwCurBox").hidden = DEMO;
   $("#pinOpenLbl").textContent = DEMO ? "Đổi mã PIN" : "Đổi mật khẩu";
@@ -3225,7 +3259,10 @@ $("#r_date").value = today;
 /* ---------- backups (owner only; the rules let nobody else read or write them) ---------- */
 const packDocs = list => list.map(({id, ...d}) => ({id, d}));
 async function doBackup(docId){
-  await db.doc("saoluu/"+docId).set({at:Date.now(), by:me, count:allDocs.length, nhatky:packDocs(allDocs), nhacviec:packDocs(reminders), vattu:packDocs(vattu), kho:packDocs(khoMoves), taikhoan:packDocs(accounts), quy:packDocs(quyDocs), farminfo:packDocs(Object.entries(farmInfo).map(([id, d]) => ({id, ...d})))});
+  const payload = ({at:Date.now(), by:me, count:allDocs.length, nhatky:packDocs(allDocs), nhacviec:packDocs(reminders), vattu:packDocs(vattu), kho:packDocs(khoMoves), taikhoan:packDocs(accounts), quy:packDocs(quyDocs), farminfo:packDocs(Object.entries(farmInfo).map(([id, d]) => ({id, ...d})))});
+  /* Firestore keeps at most 1 MB per document: past that, the off-site GitHub backup carries the data */
+  if (JSON.stringify(payload).length > 900000){ toast("Dữ liệu đã lớn hơn bản sao lưu trong app chứa được. Dùng bản sao lưu GitHub hằng đêm hoặc Tải file sao lưu.", true); throw new Error("Bản sao lưu quá lớn"); }
+  await db.doc("saoluu/"+docId).set(payload);
   /* small index doc, so listing backups does not download every backup */
   let meta = null; try { meta = (await db.doc("config/backup").get()).data(); } catch(e){}
   const items = [{id:docId, at:Date.now(), count:allDocs.length}, ...((meta && meta.items) || []).filter(x => x.id !== docId)].sort((a, b) => b.at - a.at);
@@ -3541,7 +3578,7 @@ document.addEventListener("change", async e => {
     const j = JSON.parse(await e.target.files[0].text());
     if (!j || !j.data || typeof j.data !== "object") throw new Error();
     pendingImport = j; render();
-  } catch(err){ pendingImport = {error:"File này không phải file sao lưu của Sổ Vườn."}; render(); }
+  } catch(err){ pendingImport = {error:"File này không phải file sao lưu của Măng Đỏ FarmStay."}; render(); }
   e.target.value = "";
 });
 

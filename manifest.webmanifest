@@ -1,7 +1,7 @@
 {
-  "name": "Sổ Vườn Chanh Dây",
-  "short_name": "Sổ Vườn",
-  "description": "Nhật ký và dashboard vườn chanh dây: xuất hàng, lịch phun thuốc, bón phân, trồng cây, thời tiết nhiều nguồn.",
+  "name": "Măng Đỏ FarmStay",
+  "short_name": "Măng Đỏ FarmStay",
+  "description": "Măng Đỏ FarmStay: nhật ký và quản lý vườn chanh dây Dược Vương: xuất hàng, phun thuốc, kho, tiền, thời tiết.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
