@@ -3231,7 +3231,13 @@ async function aiModel(){
   /* App Check: Google only answers AI requests that prove they come from this app (reCAPTCHA Enterprise key set by the owner) */
   if (aiCfg.appCheckKey && !FB.appCheck){
     const AC = await import(FB_URL("app-check"));
+    FB.AC = AC;
     FB.appCheck = AC.initializeAppCheck(FB.app, {provider:new AC.ReCaptchaEnterpriseProvider(aiCfg.appCheckKey), isTokenAutoRefreshEnabled:true});
+  }
+  /* get the App Check token first, so a failure says why (reCAPTCHA on this page, or Firebase refusing the key) */
+  if (FB.appCheck && FB.AC){
+    try { await Promise.race([FB.AC.getToken(FB.appCheck, false), new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error("App Check: reCAPTCHA không phản hồi sau 15 giây"), {code:"appCheck/timeout"})), 15000))]); }
+    catch(e){ const err = new Error("App Check token: " + ((e && e.message) || e)); err.code = "appCheck/" + String((e && e.code) || "loi").replace(/^appCheck\//, ""); throw err; }
   }
   const M = await import(FB_URL("ai"));
   const ai = M.getAI(FB.app, {backend:new M.GoogleAIBackend()});
@@ -3257,6 +3263,9 @@ async function askAI(q, msgEl){
 const aiFormat = t => esc(String(t || "").trim()).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[-*]\s+/gm, "• ").replace(/\n/g, "<br>");
 const aiRaw = err => String(((err && err.code) || "") + " " + ((err && err.message) || "") + " " + ((err && err.customErrorData && JSON.stringify(err.customErrorData)) || "")).trim();
 const aiWhy = err => { const s = aiRaw(err).toLowerCase();
+  if (/recaptcha-error|recaptcha error|appcheck\/timeout/.test(s)) return "Khóa reCAPTCHA không chạy được trên trang này. Kiểm tra trong Google Cloud: khóa loại Website, có tên miền thanhmmo0512.github.io, không bật ô kiểm tra (checkbox).";
+  if (/fetch-status-error|http status: 4\d\d|attestation/.test(s)) return "Firebase từ chối khóa reCAPTCHA: khóa phải được tạo trong dự án so-vuon-chanh-day và trùng đúng khóa đã đăng ký ở App Check.";
+  if (/appcheck\/throttled|throttled/.test(s)) return "App Check đang tạm khóa sau lần lỗi trước. Đóng hẳn app, mở lại rồi thử.";
   if (/app check|appcheck|app-check/.test(s)) return aiCfg.appCheckKey ? "App Check chưa xác minh được app (khóa reCAPTCHA sai, chưa đăng ký trong Firebase, hoặc vừa đổi khóa thì cần mở lại app)." : "Google yêu cầu App Check cho AI. Chủ farm cần tạo khóa reCAPTCHA và dán vào Cài đặt AI.";
   if (/api-not-enabled|has not been used|is disabled|service_disabled|ai logic api/.test(s)) return "AI chưa được bật đủ trong Firebase (mục AI Logic, tab Cài đặt).";
   if (/limit:\s*0\b/.test(s)) return `Mẫu "${aiCfg.model}" không có lượt miễn phí cho dự án này.`;
