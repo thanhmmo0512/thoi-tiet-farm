@@ -715,6 +715,7 @@ a{color:inherit}
           <label class="checkline"><input type="checkbox" id="ai_on"><span>Dùng AI Gemini. Tắt thì app trả lời bằng bộ lọc có sẵn.</span></label>
           <label class="checkline"><input type="checkbox" id="ai_money"><span>Cho AI xem số tiền: giá bán, doanh thu, sổ quỹ, công nợ, lãi lỗ. Chỉ với người có quyền xem tiền.</span></label>
           <label class="f" style="margin-top:8px"><span class="lt"><i data-lucide="cpu"></i>Mẫu AI</span><input id="ai_model" autocapitalize="off" spellcheck="false" placeholder="gemini-3.5-flash-lite"></label>
+          <label class="f" style="margin-top:8px"><span class="lt"><i data-lucide="shield-check"></i>Khóa reCAPTCHA (App Check)</span><input id="ai_appcheck" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Dán ID khóa reCAPTCHA Enterprise"></label>
           <p class="hint">Gói miễn phí của Gemini: Google có thể dùng nội dung câu hỏi và dữ liệu gửi kèm để cải thiện sản phẩm, có người đọc. Khi dự án lên gói Blaze (trả phí) thì không.</p>
           <div id="aiCfgMsg" class="formmsg" role="status"></div>
         </div>
@@ -3227,6 +3228,11 @@ Quy tắc:
 - App chỉ đọc dữ liệu, bạn không sửa hay xóa được gì.`;
 }
 async function aiModel(){
+  /* App Check: Google only answers AI requests that prove they come from this app (reCAPTCHA Enterprise key set by the owner) */
+  if (aiCfg.appCheckKey && !FB.appCheck){
+    const AC = await import(FB_URL("app-check"));
+    FB.appCheck = AC.initializeAppCheck(FB.app, {provider:new AC.ReCaptchaEnterpriseProvider(aiCfg.appCheckKey), isTokenAutoRefreshEnabled:true});
+  }
   const M = await import(FB_URL("ai"));
   const ai = M.getAI(FB.app, {backend:new M.GoogleAIBackend()});
   const tools = aiTools(M.Schema);
@@ -3251,6 +3257,7 @@ async function askAI(q, msgEl){
 const aiFormat = t => esc(String(t || "").trim()).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[-*]\s+/gm, "• ").replace(/\n/g, "<br>");
 const aiRaw = err => String(((err && err.code) || "") + " " + ((err && err.message) || "") + " " + ((err && err.customErrorData && JSON.stringify(err.customErrorData)) || "")).trim();
 const aiWhy = err => { const s = aiRaw(err).toLowerCase();
+  if (/app check|appcheck|app-check/.test(s)) return aiCfg.appCheckKey ? "App Check chưa xác minh được app (khóa reCAPTCHA sai, chưa đăng ký trong Firebase, hoặc vừa đổi khóa thì cần mở lại app)." : "Google yêu cầu App Check cho AI. Chủ farm cần tạo khóa reCAPTCHA và dán vào Cài đặt AI.";
   if (/api-not-enabled|has not been used|is disabled|service_disabled|ai logic api/.test(s)) return "AI chưa được bật đủ trong Firebase (mục AI Logic, tab Cài đặt).";
   if (/limit:\s*0\b/.test(s)) return `Mẫu "${aiCfg.model}" không có lượt miễn phí cho dự án này.`;
   if (/\b429\b|resource[_ ]exhausted|has been exhausted|quota exceeded|too many requests/.test(s)) return "AI đang hết lượt miễn phí, thử lại sau ít phút.";
@@ -3284,13 +3291,16 @@ function renderAiCfg(){
     : aiCfg.on === false ? `${ic("info")}AI đang tắt, đang trả lời bằng bộ lọc có sẵn.`
     : `${ic("sparkles")}AI Gemini tra sổ theo quyền của tài khoản bạn${aiMoney() ? ", có cả số tiền" : ", không gửi số tiền"}. Có thể sai, số quan trọng nên xem lại trong app.`;
   if (box.hidden) return;
-  $("#ai_on").checked = aiCfg.on !== false; $("#ai_money").checked = !!aiCfg.sendMoney; $("#ai_model").value = aiCfg.model || "";
+  $("#ai_on").checked = aiCfg.on !== false; $("#ai_money").checked = !!aiCfg.sendMoney; $("#ai_model").value = aiCfg.model || ""; $("#ai_appcheck").value = aiCfg.appCheckKey || "";
   icons();
 }
 document.addEventListener("change", async e => {
-  if (!["ai_on","ai_money","ai_model"].includes(e.target.id) || !isOwner) return;
-  const next = {on:$("#ai_on").checked, sendMoney:$("#ai_money").checked, model:$("#ai_model").value.trim() || "gemini-3.5-flash-lite", at:Date.now(), by:me};
-  try { await db.doc("config/ai").set(next); aiCfg = {...aiCfg, ...next}; AIM = null; aiChat = null; $("#aiCfgMsg").className = "formmsg ok"; $("#aiCfgMsg").textContent = "Đã lưu cài đặt AI."; }
+  if (!["ai_on","ai_money","ai_model","ai_appcheck"].includes(e.target.id) || !isOwner) return;
+  const key = $("#ai_appcheck").value.trim();
+  if (key && !/^[A-Za-z0-9_-]{20,60}$/.test(key)){ $("#aiCfgMsg").className = "formmsg err"; $("#aiCfgMsg").textContent = "Khóa reCAPTCHA không đúng dạng. Copy đúng ID khóa (dãy chữ và số, khoảng 40 ký tự)."; return; }
+  const keyChanged = key !== (aiCfg.appCheckKey || "");
+  const next = {on:$("#ai_on").checked, sendMoney:$("#ai_money").checked, model:$("#ai_model").value.trim() || "gemini-3.5-flash-lite", appCheckKey:key, at:Date.now(), by:me};
+  try { await db.doc("config/ai").set(next); aiCfg = {...aiCfg, ...next}; AIM = null; aiChat = null; $("#aiCfgMsg").className = "formmsg ok"; $("#aiCfgMsg").textContent = keyChanged && FB && FB.appCheck ? "Đã lưu. Đóng hẳn app rồi mở lại để dùng khóa mới." : "Đã lưu cài đặt AI."; }
   catch(err){ $("#aiCfgMsg").className = "formmsg err"; $("#aiCfgMsg").textContent = "Không lưu được: " + fbMsg(err); }
   renderAiCfg();
 });
@@ -3741,7 +3751,7 @@ function quickAnswer(raw){
     const name = TYPE[wants].n.toLowerCase();
     return L.length ? `Lịch ${name} ${where}, ${R2.t}:\n` + L.map(lineOf).join("\n") : `Sổ chưa ghi ${name} nào (${where}, ${R2.t}).`;
   }
-  return "Bản demo chưa hiểu câu này. Anh thử hỏi theo mẫu:\n• Tuần trước phun thuốc gì?\n• Farm 2 tuần tới bón phân gì?\n• Lô nào đang cách ly?\n• Xuất hàng Âu tháng này bao nhiêu?\n• Tỉ lệ hàng Âu từng farm?\n• Còn việc gì chưa làm?";
+  return "Bộ lọc có sẵn chưa hiểu câu này. Anh thử hỏi theo mẫu:\n• Tuần trước phun thuốc gì?\n• Farm 2 tuần tới bón phân gì?\n• Lô nào đang cách ly?\n• Xuất hàng Âu tháng này bao nhiêu?\n• Tỉ lệ hàng Âu từng farm?\n• Còn việc gì chưa làm?";
 }
 /* the submit handler lives with the AI code (llm_js): AI first, these filters as fallback */
 
