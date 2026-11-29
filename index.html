@@ -2497,6 +2497,12 @@ const TPL = {
 /* which feature opens which screen; "admin" = owner only */
 const SCREEN_FEAT = {xuat:"xuat", phun:"phun", cachly:"phun", bon:"bon", trong:"trong", farms:"tongquan", kho:"kho", sosanh:"sosanh", baocao:"baocao", quy:"quy", doitac:"hoso", weather:"thoitiet", ai:"hoi", nhac:"nhac", baove:"admin", phanquyen:"admin", vaitro:"admin"};
 let accList = [], curAcc = null, viewAs = null, accEdit = null;
+/* main owner = whoever created the project. Other "Chủ farm" accounts are co-owners: they manage staff
+   but cannot change, lock or demote any owner, nor make new owners. The server rules enforce the same. */
+let rootUid = "";
+const isRootId = id => { const r = rootUid || (DEMO ? "demo-chu" : ""); return !!r && id === r; };
+const iAmRoot = () => !!curAcc && !viewAs && isRootId(curAcc.id);
+const canManage = x => can("admin") && !!x && (iAmRoot() || (x.tpl !== "chu" && !isRootId(x.id)));
 const permsOf = a => a.tpl === "chu" || a.tpl === "sep" ? ALLF : (a.perms || []);
 const can = f => !!curAcc && (f === "admin" ? curAcc.tpl === "chu" && !viewAs : permsOf(curAcc).includes(f));
 const canEnterNhap = () => canWrite !== false && ["phun","bon","trong","xuat"].some(can);
@@ -2616,11 +2622,12 @@ function renderTaiKhoan(){
     $("#accCount").textContent = `${accList.length} người`;
     $("#accList").innerHTML = accList.map(x => { const p = permsOf(x), off = x.active === false;
       return `<li class="item ${off ? "plan" : ""}"><span class="tico ${off ? "c-grey" : x.tpl === "chu" ? "c-amber" : "c-green"}">${ic(off ? "lock" : (TPL[x.tpl] || TPL.tuychon).i)}</span><div class="body">
-        <div class="t">${esc(x.name)}${x.id === curAcc.id ? " · bạn" : ""}</div>
+        <div class="t">${esc(x.name)}${isRootId(x.id) ? " · chủ chính" : ""}${x.id === curAcc.id ? " · bạn" : ""}</div>
         <div class="d"><span>${ic("at-sign")}${esc(x.user)}</span><span>${tplName(x)}</span><span>${ic("warehouse")}${farmLbl(x)}</span>${x.view ? `<span>${ic("eye")}Chỉ xem</span>` : ""}${off ? `<span class="down">${ic("lock")}Đang khóa</span>` : ""}</div>
         <div class="featchips">${x.tpl === "chu" ? `<span>${ic("crown")}Toàn quyền</span>` : FEATS.filter(f => p.includes(f[0])).map(f => `<span>${ic(f[2])}${f[1]}</span>`).join("") || `<span class="down">Chưa cấp tính năng nào</span>`}</div>
-        <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-accedit="${esc(x.id)}">${ic("pencil")}Sửa quyền</button>
-        ${x.id !== curAcc.id ? `<button type="button" class="btn sm ghost" data-accas="${esc(x.id)}">${ic("eye")}Xem thử</button><button type="button" class="btn sm ghost ${off ? "" : "danger"}" data-acclock="${esc(x.id)}">${ic(off ? "lock-open" : "lock")}${off ? "Mở khóa" : "Khóa"}</button>` : ""}</div></div></li>`; }).join("");
+        <div class="row" style="gap:6px;flex-wrap:wrap">${canManage(x) ? `<button type="button" class="btn sm" data-accedit="${esc(x.id)}">${ic("pencil")}Sửa quyền</button>` : ""}
+        ${x.id !== curAcc.id ? `<button type="button" class="btn sm ghost" data-accas="${esc(x.id)}">${ic("eye")}Xem thử</button>${canManage(x) ? `<button type="button" class="btn sm ghost ${off ? "" : "danger"}" data-acclock="${esc(x.id)}">${ic(off ? "lock-open" : "lock")}${off ? "Mở khóa" : "Khóa"}</button>` : ""}` : ""}
+        ${!canManage(x) && x.tpl === "chu" ? `<span class="hint" style="margin:0">${ic("shield")}${isRootId(x.id) ? "Chủ chính, không ai sửa hay khóa được" : "Chỉ chủ chính sửa được"}</span>` : ""}</div></div></li>`; }).join("");
   }
   icons();
 }
@@ -2644,7 +2651,7 @@ function openAccForm(id){
   $("#u_pin").closest("label").hidden = !DEMO && !!id;
   $("#u_pin").setAttribute("inputmode", DEMO ? "numeric" : "text"); $("#u_pin").maxLength = DEMO ? 6 : 64; $("#u_pin").placeholder = DEMO ? "4–6 số" : "VD: farm2-2026";
   $("#u_pwNote").hidden = DEMO || !id;
-  $("#u_tpl").innerHTML = Object.entries(TPL).map(([k, t]) => `<option value="${k}">${t.n}</option>`).join("");
+  $("#u_tpl").innerHTML = Object.entries(TPL).filter(([k]) => k !== "chu" || iAmRoot() || a.tpl === "chu").map(([k, t]) => `<option value="${k}">${t.n}</option>`).join("");
   $("#u_tpl").value = a.tpl || "tuychon"; $("#u_farm").value = String(Number(a.farm) || 0); $("#u_view").checked = !!a.view;
   const self = id === curAcc.id;
   $("#u_tpl").disabled = self; $("#u_view").disabled = self || a.tpl === "chu";
@@ -2662,11 +2669,11 @@ document.addEventListener("click", async e => {
   if (e.target.closest("#accNew")) return openAccForm(null);
   if (e.target.closest("#accCancel")){ accEdit = null; $("#accForm").hidden = true; $("#accNew").hidden = false; return; }
   if (e.target.closest("#pinOpen")){ $("#pwForm").hidden = !$("#pwForm").hidden; return; }
-  const ed = e.target.closest("[data-accedit]"); if (ed) return openAccForm(ed.dataset.accedit);
+  const ed = e.target.closest("[data-accedit]"); if (ed){ if (!canManage(accList.find(x => x.id === ed.dataset.accedit))) return; return openAccForm(ed.dataset.accedit); }
   const as = e.target.closest("[data-accas]");
   if (as && can("admin")){ const s = lsGet("svcd-session", null); if (s){ s.viewAs = as.dataset.accas; lsSet("svcd-session", s); location.hash = ""; location.reload(); } return; }
   const lk = e.target.closest("[data-acclock]");
-  if (lk && can("admin")){ const a = accList.find(x => x.id === lk.dataset.acclock); if (!a || a.id === curAcc.id) return;
+  if (lk && can("admin")){ const a = accList.find(x => x.id === lk.dataset.acclock); if (!a || a.id === curAcc.id || !canManage(a)) return;
     if (a.tpl === "chu" && a.active !== false && accList.filter(x => x.tpl === "chu" && x.active !== false).length < 2) return;
     await db.doc("nguoidung/" + a.id).update({active: a.active === false, updatedAt:Date.now(), updatedBy:me}); }
 });
@@ -2678,6 +2685,8 @@ $("#accForm").addEventListener("submit", async ev => {
   const name = $("#u_name").value.trim(), user = userKey($("#u_user").value), pin = $("#u_pin").value.trim();
   const tpl = $("#u_tpl").value, farmN = Number($("#u_farm").value) || 0, view = tpl === "chu" ? false : $("#u_view").checked;
   const perms = tpl === "chu" ? ALLF.slice() : [...document.querySelectorAll("#u_feats input:checked")].map(x => x.value);
+  if (!iAmRoot() && (tpl === "chu" || (old && !canManage(old)))) return fail("Chỉ chủ chính được cấp hoặc sửa quyền Chủ farm.");
+  if (old && isRootId(old.id) && tpl !== "chu") return fail("Chủ chính luôn giữ quyền Chủ farm.");
   if (!name) return fail("Nhập tên người dùng.");
   if (isNew && !/^[a-z0-9._]{3,20}$/.test(user)) return fail("Tên đăng nhập 3–20 ký tự, chỉ chữ không dấu, số, dấu chấm hoặc gạch dưới. VD: farm2, anh.tu");
   if (isNew && accList.some(x => userKey(x.user) === user)) return fail("Tên đăng nhập này đã có người dùng.");
@@ -3906,12 +3915,21 @@ async function startApp(){
     let a = null;
     try { a = (await db.doc("nguoidung/" + u.uid).get()).data(); } catch(e){ console.error(e); }
     const out = async t => { await FB.A.signOut(FB.auth); msg.className = "formmsg err"; msg.textContent = t; };
+    try { const st = (await db.doc("config/setup").get()).data(); if (st && st.owner) rootUid = st.owner; } catch(e){ console.error(e); }
+    let repaired = false;
+    if (u.uid === rootUid && (!a || a.tpl !== "chu" || a.active === false)){
+      /* the main owner was demoted or locked by someone: put it back */
+      const fix = {tpl:"chu", perms:ALLF, view:false, active:true, farm:0, updatedAt:Date.now(), updatedBy:u.uid};
+      try { if (a) await db.doc("nguoidung/" + u.uid).update(fix); else await db.doc("nguoidung/" + u.uid).set({...fix, name:"Chủ farm", user:userKey(u.email.split("@")[0]), createdAt:Date.now(), createdBy:u.uid}); a = {...(a || {}), ...fix, ...(a ? {} : {name:"Chủ farm", user:userKey(u.email.split("@")[0])})}; repaired = true; }
+      catch(e){ console.error(e); }
+    }
     if (!a) return out("Tài khoản này chưa được chủ farm cấp quyền dùng app.");
     if (a.active === false) return out("Tài khoản này đang bị khóa. Liên hệ chủ farm.");
     started = true; msg.textContent = "";
     accLive = [{id:u.uid, ...a}];
     try { const lg = (await db.doc("config/legacy").get()).data(); if (lg && lg.names) legacyNames = lg.names; } catch(e){}
     loadSession(); afterLogin();
+    if (repaired) toast("Quyền chủ chính của anh vừa bị người khác đổi. App đã tự khôi phục lại Chủ farm.", true);
     if (isOwner){ try { const t = await db.doc("taikhoan/tienmat").get(); if (!t.data()) await db.doc("taikhoan/tienmat").set({name:"Tiền mặt", kind:"tienmat", open:0, createdAt:Date.now(), createdBy:me}); } catch(e){} }
   });
 }
@@ -3921,6 +3939,13 @@ function subscribeAll(){
   if (subscribed) return; subscribed = true;
   db.collection("nguoidung").onSnapshot(snap => {
     const list = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(a => a && a.user);
+    if (!DEMO && rootUid && FB.auth.currentUser && FB.auth.currentUser.uid === rootUid){
+      const mine = list.find(x => x.id === rootUid);
+      if (mine && (mine.tpl !== "chu" || mine.active === false)){
+        db.doc("nguoidung/" + rootUid).update({tpl:"chu", perms:ALLF, view:false, active:true, farm:0, updatedAt:Date.now(), updatedBy:rootUid}).catch(e => console.error(e));
+        toast("Có người vừa đổi quyền chủ chính. App đã tự khôi phục lại Chủ farm.", true); return;
+      }
+    }
     const before = curAcc && JSON.stringify(curAcc);
     if (!DEMO) accLive = list;
     loadSession();

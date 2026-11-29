@@ -13,6 +13,11 @@ service cloud.firestore {
     function perm(f) { return active() && (me().tpl in ['chu', 'sep'] || f in me().perms); }
     // 0 = all farms; otherwise only the farm the person is responsible for
     function farmOk(f) { return me().farm == 0 || f == me().farm; }
+    // the person who created the project (config/setup.owner) is the main owner: nobody else can demote or lock them,
+    // and only they can make someone else an owner. Works even if their own record was changed, so they can always repair it.
+    function setupPath() { return /databases/$(database)/documents/config/setup; }
+    function isRoot() { return signedIn() && exists(setupPath()) && request.auth.uid == get(setupPath()).data.owner; }
+    function rootUid() { return get(setupPath()).data.owner; }
     function moneyRead() { return perm('quy') || perm('baocao') || perm('sosanh'); }
 
     // first start: the first person to sign up becomes the owner, once
@@ -23,16 +28,18 @@ service cloud.firestore {
     }
     match /config/{doc} {
       allow read: if active();
-      allow write: if owner();
+      allow write: if owner() && doc != 'setup';
     }
 
     match /nguoidung/{uid} {
       allow read: if signedIn() && (uid == request.auth.uid || active());
-      allow create: if owner()
-        || (uid == request.auth.uid && request.resource.data.tpl == 'chu'
+      allow create: if (uid == request.auth.uid && request.resource.data.tpl == 'chu'
             && !exists(/databases/$(database)/documents/config/setup)
-            && getAfter(/databases/$(database)/documents/config/setup).data.owner == request.auth.uid);
-      allow update: if owner();
+            && getAfter(/databases/$(database)/documents/config/setup).data.owner == request.auth.uid)
+        || isRoot()
+        || (owner() && request.resource.data.tpl != 'chu');
+      allow update: if (isRoot() && (uid != request.auth.uid || (request.resource.data.tpl == 'chu' && request.resource.data.active != false)))
+        || (!isRoot() && owner() && uid != rootUid() && resource.data.tpl != 'chu' && request.resource.data.tpl != 'chu');
       allow delete: if false;
     }
 
