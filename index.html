@@ -125,6 +125,7 @@ textarea{resize:vertical}
 .grade .p{font-size:12px;color:var(--muted)}
 .bubble .msg.thinking{color:var(--muted);font-style:italic}
 .aierr{color:var(--amber);font-weight:600}
+.aidet{display:block;margin-top:8px;font-size:11px;color:var(--muted);word-break:break-word;user-select:text}
 #aiCfgBox .checkline{align-items:flex-start;min-height:0;margin-top:8px}
 #aiCfgBox .checkline input{flex:none;margin-top:2px}
 .fbtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;max-width:min(92vw,460px);padding:12px 16px;border-radius:14px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -3248,11 +3249,15 @@ async function askAI(q, msgEl){
 }
 /* light formatting: bold, bullets, line breaks; everything escaped first */
 const aiFormat = t => esc(String(t || "").trim()).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[-*]\s+/gm, "• ").replace(/\n/g, "<br>");
-const aiWhy = err => { const s = String((err && (err.code || "")) + " " + (err && err.message || "")).toLowerCase();
-  if (s.includes("api-not-enabled") || s.includes("not been used") || s.includes("disabled") || s.includes("ai logic")) return "AI chưa được bật trong Firebase (mục AI Logic).";
-  if (s.includes("429") || s.includes("quota") || s.includes("exhausted") || s.includes("rate")) return "AI đang hết lượt miễn phí, thử lại sau ít phút.";
-  if (s.includes("404") || s.includes("not found") || s.includes("model")) return `Không tìm thấy mẫu AI "${aiCfg.model}". Chủ farm kiểm tra tên mẫu trong Cài đặt AI.`;
-  if (s.includes("network") || s.includes("fetch") || !navigator.onLine) return "Không có mạng.";
+const aiRaw = err => String(((err && err.code) || "") + " " + ((err && err.message) || "") + " " + ((err && err.customErrorData && JSON.stringify(err.customErrorData)) || "")).trim();
+const aiWhy = err => { const s = aiRaw(err).toLowerCase();
+  if (/api-not-enabled|has not been used|is disabled|service_disabled|ai logic api/.test(s)) return "AI chưa được bật đủ trong Firebase (mục AI Logic, tab Cài đặt).";
+  if (/limit:\s*0\b/.test(s)) return `Mẫu "${aiCfg.model}" không có lượt miễn phí cho dự án này.`;
+  if (/\b429\b|resource[_ ]exhausted|has been exhausted|quota exceeded|too many requests/.test(s)) return "AI đang hết lượt miễn phí, thử lại sau ít phút.";
+  if (/api[_ ]key|api-key|permission[_ ]denied|\b403\b/.test(s)) return "Google từ chối quyền gọi AI (403).";
+  if (/\b404\b|not[_ ]found|is not supported for generatecontent|unknown model/.test(s)) return `Không tìm thấy mẫu AI "${aiCfg.model}". Chủ farm kiểm tra tên mẫu trong Cài đặt AI.`;
+  if (/location is not supported|user location/.test(s)) return "Gemini chưa hỗ trợ khu vực này.";
+  if (/network|failed to fetch|load failed/.test(s) || !navigator.onLine) return "Không có mạng.";
   return "AI tạm thời không trả lời được.";
 };
 $("#askForm").addEventListener("submit", async ev => {
@@ -3264,7 +3269,9 @@ $("#askForm").addEventListener("submit", async ev => {
   const msg = bubble("bot", "Đang suy nghĩ…"); msg.classList.add("thinking");
   aiBusy = true; $("#askBtn").disabled = true;
   try { await loadAiCfg(); const t = await askAI(q, msg); msg.innerHTML = aiFormat(t) || "AI không đưa ra câu trả lời."; }
-  catch(err){ console.error(err); aiChat = null; msg.innerHTML = `<span class="aierr">${esc(aiWhy(err))} Trả lời bằng bộ lọc có sẵn:</span><br>${esc(entries.length ? quickAnswer(q) : "Sổ chưa có dữ liệu.").replace(/\n/g, "<br>")}`; }
+  catch(err){ console.error(err); aiChat = null; AIM = null;
+    msg.innerHTML = `<span class="aierr">${esc(aiWhy(err))} Trả lời bằng bộ lọc có sẵn:</span><br>${esc(entries.length ? quickAnswer(q) : "Sổ chưa có dữ liệu.").replace(/\n/g, "<br>")}`
+      + (isOwner ? `<small class="aidet">Chi tiết cho chủ farm: ${esc(aiRaw(err).slice(0, 400))}</small>` : ""); }
   finally { msg.classList.remove("thinking"); aiBusy = false; $("#askBtn").disabled = false; msg.scrollIntoView({block:"end", behavior:"smooth"}); }
 });
 document.addEventListener("click", e => { if (e.target.closest("#aiNew")){ aiChat = null; $("#convo").querySelectorAll(".bubble").forEach((b, i) => { if (i) b.remove(); }); } });
