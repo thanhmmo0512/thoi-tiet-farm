@@ -1042,6 +1042,7 @@ a{color:inherit}
         </form>
       </div>
       <div class="section" id="tkSentBox" hidden><h2>Việc đã giao <small id="tkSentCount"></small></h2>
+        <div id="tkBoard"></div>
         <div class="filters" id="tkSentTabs"></div>
         <ul class="list" id="tkSent"></ul>
       </div>
@@ -1070,6 +1071,17 @@ a{color:inherit}
       .tkthumb .dur{position:absolute;right:5px;bottom:4px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000}
       .tkthumb .rm{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
       .tkthumb .rm svg{width:15px;height:15px}
+      .tkbarrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:700;color:var(--muted)}
+      .tkbar{flex:1;height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+      .tkbar b{display:block;height:100%;background:var(--green)}
+      .tkbar.paused b{background:var(--orange)}
+      .tkline{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+      .tkline li{display:flex;gap:6px;align-items:flex-start;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+      .tkline li svg{width:14px;height:14px;flex:none;margin-top:2px}
+      .tkline b{color:var(--fg);font-weight:700}
+      .tkprogform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;padding:12px;border-radius:14px;background:var(--sheet);border:1px solid var(--line)}
+      .tkprogform .wide{grid-column:1/-1}
+      @media (max-width:380px){.tkprogform{grid-template-columns:1fr}}
       .tkprog{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:8px}
       .tkprog b{display:block;height:100%;background:var(--green);width:0;transition:width .2s}
       .tkviewer{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:calc(56px + env(safe-area-inset-top,0px)) 8px calc(40px + env(safe-area-inset-bottom,0px))}
@@ -3415,7 +3427,7 @@ document.addEventListener("change", async e => {
 /* ---------- giao việc: the boss gives a job to a department or a person; they accept it, then mark it done ----------
    status: moi (waiting) → nhan (accepted, being done) → xong (done); the giver can send it back (lamlai) or cancel (huy).
    Anyone in the department sees a department job; whoever taps "Nhận việc" first does it. */
-let tkPicked = [], tkBusy = false, tkView = null;
+let tkPicked = [], tkBusy = false, tkView = null, tkExpand = new Set();
 let tasks = [], tkDepts = null, tkMyTab = "can", tkSentTab = "mo", tkOpen = null, tkLastShare = null, tkPrev = null;
 const TK_DEFAULT_DEPTS = ["Cảnh quan", "Điện nước", "Kỹ thuật"];
 const TK_ST = {moi:["Chờ nhận","p-due","hourglass"], nhan:["Đang làm","p-plan","hammer"], lamlai:["Làm lại","p-phi","rotate-ccw"], xong:["Đã xong","p-done","circle-check"], huy:["Đã hủy","p-done","ban"]};
@@ -3436,7 +3448,7 @@ function tkCounts(){
   if (!canTasks()) return {mine:0, news:0};
   const mine = tasks.filter(t => tkMine(t) && (t.status === "moi" || (t.status === "lamlai" && t.acceptedBy === tkMe()))).length;
   const seen = lsGet(tkSeenKey(), {});
-  const news = canGive() ? tasks.filter(t => (t.createdBy === me || seesAllTasks()) && ["nhan", "xong"].includes(t.status) && t.updatedBy && t.updatedBy !== me && (t.updatedAt || 0) > (seen[t.id] || 0)).length : 0;
+  const news = canGive() ? tasks.filter(t => (t.createdBy === me || seesAllTasks()) && ["nhan", "lamlai", "xong"].includes(t.status) && t.updatedBy && t.updatedBy !== me && (t.updatedAt || 0) > (seen[t.id] || 0)).length : 0;
   return {mine, news};
 }
 function tkMarkSeen(){
@@ -3460,13 +3472,17 @@ function tkOnSnap(list){
     const o = old[t.id];
     if (tkMine(t) && t.status === "moi" && (!o || o.status !== "moi")) toast(`Có việc mới${t.urgent ? " (GẤP)" : ""}: ${t.title}`);
     else if (tkMine(t) && t.status === "lamlai" && t.acceptedBy === tkMe() && o && o.status !== "lamlai") toast(`Việc cần làm lại: ${t.title}`, true);
+    else if (o && canGive() && (t.createdBy === me || seesAllTasks()) && t.updatedBy !== me && (t.log || []).length > (o.log || []).length){
+      const L = t.log[t.log.length - 1];
+      toast(`${tkWho(L.by)} báo tiến độ "${t.title}": ${L.paused ? "tạm dừng" : L.pct + "%"}${L.eta ? `, dự kiến xong ${tkEtaTxt(L.eta)}` : ""}${L.note ? `. ${L.note}` : ""}`, !!L.paused);
+    }
     else if (o && canGive() && (t.createdBy === me || seesAllTasks()) && t.updatedBy !== me && o.status !== t.status && ["nhan", "xong"].includes(t.status))
       toast(`${tkWho(t.updatedBy)} ${t.status === "nhan" ? "đã nhận việc" : "đã hoàn thành"}: ${t.title}`);
   }
 }
 function tkTime(ms){ if (!ms) return ""; const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())} ${vnShort(iso(d))}`; }
 function tkCard(t, side){
-  const [stN, stC, stI] = TK_ST[t.status] || TK_ST.moi;
+  const [stN, stC, stI] = t.paused && ["nhan", "lamlai"].includes(t.status) ? ["Tạm dừng", "p-phi", "pause"] : (TK_ST[t.status] || TK_ST.moi);
   const busyOther = t.toKind === "bophan" && t.acceptedBy && t.acceptedBy !== tkMe();
   const lines = [
     side === "mine" ? `<span>${ic("user-round")}Giao bởi ${esc(tkWho(t.createdBy))}</span>` : `<span>${ic("users-round")}${esc(tkTarget(t))}</span>`,
@@ -3474,19 +3490,16 @@ function tkCard(t, side){
     t.due ? `<span>${ic("calendar-clock")}Hạn ${vnShort(t.due)}</span>` : "",
     `<span>${ic("clock")}Giao lúc ${tkTime(t.createdAt)}</span>`,
   ].join("");
-  const trail = [
-    t.acceptedBy ? `${ic("hand")}${esc(tkWho(t.acceptedBy))} nhận lúc ${tkTime(t.acceptedAt)}` : "",
-    t.status === "xong" ? `${ic("circle-check")}Xong lúc ${tkTime(t.doneAt)}${t.doneNote ? `: “${esc(t.doneNote)}”` : ""}` : "",
-    t.status === "lamlai" && t.redoNote ? `${ic("rotate-ccw")}Cần làm lại: “${esc(t.redoNote)}”` : "",
-  ].filter(Boolean).map(x => `<div class="d"><span>${x}</span></div>`).join("");
+  const trail = tkProgressHTML(t) + tkTimeline(t);
   let acts = "";
   const live = !viewAs;
   if (side === "mine" && live){
     if (t.status === "moi") acts = `<button type="button" class="btn sm primary" data-tkact="nhan" data-id="${t.id}">${ic("hand")}Nhận việc</button>`;
     else if (["nhan", "lamlai"].includes(t.status) && t.acceptedBy === tkMe()){
-      acts = tkOpen && tkOpen.id === t.id && tkOpen.kind === "xong"
+      acts = tkOpen && tkOpen.id === t.id && tkOpen.kind === "tiendo" ? tkProgForm(t)
+        : tkOpen && tkOpen.id === t.id && tkOpen.kind === "xong"
         ? `<input id="tkDoneNote" maxlength="300" placeholder="Ghi chú khi xong (không bắt buộc)" style="flex:1;min-width:0"><button type="button" class="btn sm primary" data-tkact="xong" data-id="${t.id}">${ic("check")}Xác nhận xong</button><button type="button" class="btn sm ghost" data-tkact="dong">Thôi</button>`
-        : `<button type="button" class="btn sm primary" data-tkact="moxong" data-id="${t.id}">${ic("circle-check")}Hoàn thành</button>`;
+        : `<button type="button" class="btn sm" data-tkact="motiendo" data-id="${t.id}">${ic("chart-no-axes-column-increasing")}Báo tiến độ</button><button type="button" class="btn sm primary" data-tkact="moxong" data-id="${t.id}">${ic("circle-check")}Hoàn thành</button>`;
     }
   }
   if (side === "sent" && live && canGive() && (t.createdBy === me || can("admin"))){
@@ -3532,6 +3545,7 @@ function renderTasks(){
     $("#tkSentTabs").innerHTML = [["mo", `Đang mở (${groups.mo.length})`, "loader"], ["xong", `Đã xong (${groups.xong.length})`, "circle-check"], ["huy", "Đã hủy", "ban"]].map(([v, l, i]) => `<button type="button" class="chip" data-tksenttab="${v}" aria-pressed="${tkSentTab === v}">${ic(i)}${l}</button>`).join("");
     const list = (groups[tkSentTab] || []).sort(tkSentTab === "mo" ? tkSort : (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 50);
     $("#tkSentCount").textContent = groups.mo.length ? `· ${groups.mo.length} đang mở` : "";
+    $("#tkBoard").innerHTML = tkBoard(groups.mo);
     $("#tkSent").innerHTML = list.length ? list.map(t => tkCard(t, "sent")).join("") : `<li class="none">${ic("clipboard-list")}Chưa có việc nào ở mục này.</li>`;
     $("#tkShare").hidden = !tkLastShare;
     if (tkLastShare) $("#tkShare").innerHTML = `<button type="button" class="btn block" data-tkact="baozalo" data-id="${tkLastShare}">${ic("message-circle")}Báo ngay qua Zalo / tin nhắn</button>`;
@@ -3559,7 +3573,26 @@ document.addEventListener("click", async e => {
   const act = b.dataset.tkact, t = tasks.find(x => x.id === b.dataset.id);
   if (act === "dong"){ tkOpen = null; return render(); }
   if (!t) return;
-  if (act === "nhan"){ if (t.status !== "moi") return toast("Việc này đã có người nhận.", true); return tkUpdate(t.id, {status:"nhan", acceptedBy:me, acceptedAt:Date.now()}); }
+  if (act === "nhan"){
+    if (t.status !== "moi") return toast("Việc này đã có người nhận.", true);
+    /* took on something urgent while other jobs are half done: offer to tell the boss about those right away */
+    const other = tasks.filter(x => x.id !== t.id && tkMine(x) && ["nhan", "lamlai"].includes(x.status) && x.acceptedBy === tkMe()).sort((a, b) => (b.acceptedAt || 0) - (a.acceptedAt || 0))[0];
+    await tkUpdate(t.id, {status:"nhan", acceptedBy:me, acceptedAt:Date.now()});
+    if (other){ tkMyTab = "can"; tkOpen = {id:other.id, kind:"tiendo", why:"t:" + t.id, pause:!!t.urgent}; render(); toast(`Bạn còn việc "${other.title}" đang làm dở. Báo sếp tiến độ và giờ xong mới nhé.`); setTimeout(() => { const f = document.querySelector(".tkprogform"); if (f) f.scrollIntoView({behavior:"smooth", block:"center"}); }, 50); }
+    return;
+  }
+  if (act === "motiendo"){ tkOpen = {id:t.id, kind:"tiendo"}; return render(); }
+  if (act === "guitiendo"){
+    const pct = Number($("#tkPct").value), eta = $("#tkEta").value, paused = $("#tkPause").checked, why = $("#tkWhy").value, extra = $("#tkProgNote").value.trim();
+    const ref = why.startsWith("t:") ? tasks.find(x => x.id === why.slice(2)) : null;
+    const whyTxt = ref ? `Đang làm việc ${ref.urgent ? "gấp " : ""}"${ref.title}"` : why;
+    const note = [whyTxt, extra].filter(Boolean).join(". ");
+    if (paused && !note) return toast("Ghi lý do tạm dừng để sếp biết.", true);
+    if (!paused && pct === (t.progress ?? -1) && eta === (t.eta || "") && !note) return toast("Chưa có gì mới để báo.", true);
+    const entry = {at:Date.now(), by:me, pct, eta, paused, note, ...(ref ? {ref:ref.id} : {})};
+    return tkUpdate(t.id, {progress:pct, eta, paused, pauseNote:paused ? note : "", log:[...(t.log || []), entry]});
+  }
+  if (act === "xemmoc"){ tkExpand.has(t.id) ? tkExpand.delete(t.id) : tkExpand.add(t.id); return render(); }
   if (act === "moxong"){ tkOpen = {id:t.id, kind:"xong"}; render(); const i = $("#tkDoneNote"); if (i) i.focus(); return; }
   if (act === "xong") return tkUpdate(t.id, {status:"xong", doneBy:me, doneAt:Date.now(), doneNote:($("#tkDoneNote") || {}).value ? $("#tkDoneNote").value.trim() : ""});
   if (act === "molamlai"){ tkOpen = {id:t.id, kind:"lamlai"}; render(); const i = $("#tkRedoNote"); if (i) i.focus(); return; }
@@ -3723,6 +3756,58 @@ document.addEventListener("click", e => {
   if (e.target.id === "tkViewer"){ tkView = null; tkShowView(); }
 }, true);
 document.addEventListener("keydown", e => { if (tkView && e.key === "Escape"){ tkView = null; tkShowView(); } });
+
+/* ---------- progress: the person doing a job reports how far along it is, when it will be done, or that it is paused ---------- */
+const tkEtaTxt = s => s ? `${s.length > 10 ? s.slice(11, 16) + " " : ""}${vnShort(s.slice(0, 10))}` : "";
+function tkProgressHTML(t){
+  if (!["nhan", "lamlai", "xong"].includes(t.status) || (t.progress == null && !t.eta && !t.paused)) return "";
+  const pct = t.status === "xong" ? 100 : Math.max(0, Math.min(100, Number(t.progress) || 0));
+  const late = t.status !== "xong" && t.eta && t.due && t.eta.slice(0, 10) > t.due;
+  return `<div class="tkbarrow"><div class="tkbar ${t.paused && t.status !== "xong" ? "paused" : ""}"><b style="width:${pct}%"></b></div><span>${pct}%</span></div>
+    <div class="row" style="margin-top:4px">${t.eta && t.status !== "xong" ? `<span class="pill p-plan">${ic("calendar-clock")}Dự kiến xong ${tkEtaTxt(t.eta)}</span>` : ""}${late ? `<span class="pill p-due">${ic("alarm-clock")}Dự kiến trễ hạn ${vnShort(t.due)}</span>` : ""}</div>
+    ${t.paused && t.pauseNote && t.status !== "xong" ? `<div class="d" style="margin-top:4px"><span>${ic("message-square-warning")}${esc(t.pauseNote)}</span></div>` : ""}`;
+}
+function tkTimeline(t){
+  const ev = [];
+  if (t.acceptedAt) ev.push({at:t.acceptedAt, i:"hand", x:`${esc(tkWho(t.acceptedBy))} nhận việc`});
+  (t.log || []).forEach(L => ev.push({at:L.at, i:L.paused ? "pause" : "chart-no-axes-column-increasing", x:`${esc(tkWho(L.by))}: ${L.paused ? "tạm dừng" : `làm được ${L.pct}%`}${L.eta ? `, dự kiến xong ${tkEtaTxt(L.eta)}` : ""}${L.note ? `. ${esc(L.note)}` : ""}`}));
+  if (t.redoAt) ev.push({at:t.redoAt, i:"rotate-ccw", x:`Sếp yêu cầu làm lại${t.redoNote ? `: “${esc(t.redoNote)}”` : ""}`});
+  if (t.doneAt) ev.push({at:t.doneAt, i:"circle-check", x:`Hoàn thành${t.doneNote ? `: “${esc(t.doneNote)}”` : ""}`});
+  if (!ev.length) return "";
+  ev.sort((a, b) => b.at - a.at);
+  const open = tkExpand.has(t.id), show = open ? ev : ev.slice(0, 2);
+  return `<ul class="tkline">${show.map(e => `<li>${ic(e.i)}<span><b>${tkTime(e.at)}</b> ${e.x}</span></li>`).join("")}</ul>
+    ${ev.length > 2 ? `<button type="button" class="linkbtn" data-tkact="xemmoc" data-id="${t.id}" style="font-size:13px">${open ? "Thu gọn" : `Xem cả ${ev.length} mốc tiến trình`}</button>` : ""}`;
+}
+function tkProgForm(t){
+  const others = tasks.filter(x => x.id !== t.id && tkMine(x) && ["moi", "nhan", "lamlai"].includes(x.status) && (x.status === "moi" || x.acceptedBy === tkMe()));
+  const pre = tkOpen.why || "", pct = t.progress ?? 0;
+  const opts = [["", "Không có, chỉ báo tiến độ"], ...others.map(x => ["t:" + x.id, `Đang làm việc ${x.urgent ? "gấp " : ""}"${x.title}"`]), ["Chờ vật tư, phụ tùng", "Chờ vật tư, phụ tùng"], ["Trời mưa, chưa làm được", "Trời mưa, chưa làm được"], ["Cần thêm người", "Cần thêm người"]];
+  return `<div class="tkprogform">
+    <label class="f"><span class="lt">${ic("chart-no-axes-column-increasing")}Đã làm được</span><select id="tkPct">${[0,10,20,30,40,50,60,70,80,90].map(v => `<option value="${v}"${v === Math.min(90, Math.round(pct / 10) * 10) ? " selected" : ""}>${v}%</option>`).join("")}</select></label>
+    <label class="f"><span class="lt">${ic("calendar-clock")}Dự kiến xong lúc</span><input type="datetime-local" id="tkEta" value="${esc(t.eta || "")}" min="${today}T00:00"></label>
+    <label class="f wide"><span class="lt">${ic("message-square-warning")}Lý do chậm, tạm dừng</span><select id="tkWhy">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === pre ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+    <label class="f wide"><span class="lt">${ic("text")}Ghi chú cho sếp</span><input id="tkProgNote" maxlength="300" placeholder="VD: Đã kéo dây xong, còn lắp cầu dao"></label>
+    <label class="f checkline wide"><input type="checkbox" id="tkPause"${tkOpen.pause || t.paused ? " checked" : ""}><span>Tạm dừng việc này</span></label>
+    <div class="row wide" style="gap:8px"><button type="button" class="btn sm primary" data-tkact="guitiendo" data-id="${t.id}">${ic("send")}Gửi tiến độ cho sếp</button><button type="button" class="btn sm ghost" data-tkact="dong">Thôi</button></div>
+  </div>`;
+}
+/* who is doing what right now */
+function tkBoard(open){
+  const by = {};
+  open.forEach(t => {
+    const k = t.acceptedBy ? "p:" + t.acceptedBy : t.toKind === "nguoi" ? "p:" + t.toId : "d:" + t.toId;
+    (by[k] ||= []).push(t);
+  });
+  const rows = Object.entries(by).map(([k, list]) => {
+    const name = k.startsWith("p:") ? (names[k.slice(2)] || "Người đã khóa") : `Bộ phận ${k.slice(2)} (chưa ai nhận)`;
+    const doing = list.filter(t => ["nhan", "lamlai"].includes(t.status) && !t.paused).length, paused = list.filter(t => t.paused && t.status !== "moi").length, wait = list.filter(t => t.status === "moi").length;
+    return `<li class="item"><span class="tico c-blue">${ic(k.startsWith("p:") ? "hard-hat" : "users-round")}</span><div class="body"><div class="t">${esc(name)}</div>
+      <div class="d">${doing ? `<span>${ic("hammer")}${doing} đang làm</span>` : ""}${paused ? `<span>${ic("pause")}${paused} tạm dừng</span>` : ""}${wait ? `<span>${ic("hourglass")}${wait} chờ nhận</span>` : ""}</div>
+      <div class="d">${list.map(t => `<span>${t.urgent ? "⚡" : "•"} ${esc(t.title)}${t.status === "moi" ? "" : ` (${t.paused ? "tạm dừng" : (t.progress || 0) + "%"})`}</span>`).join("")}</div></div></li>`;
+  });
+  return rows.length ? `<h3 class="sub2" style="margin:4px 0 8px">Ai đang làm gì</h3><ul class="list">${rows.join("")}</ul>` : "";
+}
 /* ---------- render ---------- */
 function render(){
   const s = scoped();

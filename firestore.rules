@@ -57,13 +57,20 @@ service cloud.firestore {
         || (d.toKind == 'bophan' && me().get('bophan', '') != '' && d.toId == me().get('bophan', '')); }
       allow read: if active() && me().tpl != 'doitac';
       allow create: if perm('giaoviec') && request.resource.data.createdBy == request.auth.uid && request.resource.data.status == 'moi';
+      // the person doing it: accept, report progress (one new line in the log each time), mark done
+      function onlyKeys(k) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(k); }
+      function mineNow() { return resource.data.acceptedBy == request.auth.uid && resource.data.status in ['nhan', 'lamlai']; }
       allow update: if perm('giaoviec')
-        || (active() && me().tpl != 'doitac' && forMe(resource.data)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedBy', 'acceptedAt', 'doneBy', 'doneAt', 'doneNote', 'updatedAt', 'updatedBy'])
-            && request.resource.data.updatedBy == request.auth.uid
-            && ((resource.data.status == 'moi' && request.resource.data.status == 'nhan' && request.resource.data.acceptedBy == request.auth.uid)
-              || (resource.data.status in ['nhan', 'lamlai'] && resource.data.acceptedBy == request.auth.uid
-                  && request.resource.data.status == 'xong' && request.resource.data.doneBy == request.auth.uid)));
+        || (active() && me().tpl != 'doitac' && forMe(resource.data) && request.resource.data.updatedBy == request.auth.uid
+            && ((resource.data.status == 'moi' && request.resource.data.status == 'nhan' && request.resource.data.acceptedBy == request.auth.uid
+                  && onlyKeys(['status', 'acceptedBy', 'acceptedAt', 'updatedAt', 'updatedBy']))
+              || (mineNow() && request.resource.data.status == 'xong' && request.resource.data.doneBy == request.auth.uid
+                  && onlyKeys(['status', 'doneBy', 'doneAt', 'doneNote', 'updatedAt', 'updatedBy']))
+              || (mineNow() && request.resource.data.status == resource.data.status
+                  && onlyKeys(['progress', 'eta', 'paused', 'pauseNote', 'log', 'updatedAt', 'updatedBy'])
+                  && request.resource.data.log.size() == resource.data.get('log', []).size() + 1
+                  && request.resource.data.log[0:resource.data.get('log', []).size()] == resource.data.get('log', [])
+                  && request.resource.data.log[request.resource.data.log.size() - 1].by == request.auth.uid)));
       allow delete: if owner() || (perm('giaoviec') && resource.data.createdBy == request.auth.uid);
     }
     match /nhacviec/{id} {
