@@ -1026,6 +1026,11 @@ a{color:inherit}
           <div class="fields">
             <label class="f wide"><span class="lt"><i data-lucide="clipboard-pen"></i>Việc cần làm</span><input id="tk_title" maxlength="120" placeholder="VD: Cắt cỏ lối đi khu homestay"></label>
             <label class="f wide"><span class="lt"><i data-lucide="text"></i>Mô tả thêm (không bắt buộc)</span><textarea id="tk_note" rows="2" maxlength="600" placeholder="Làm ở đâu, cần chú ý gì"></textarea></label>
+            <div class="f wide"><span class="lt"><i data-lucide="image-plus"></i>Ảnh, video (không bắt buộc)</span>
+              <div class="tkmedia" id="tkPick"></div>
+              <label class="btn" style="cursor:pointer;justify-self:start"><i data-lucide="camera"></i>Thêm ảnh / video<input type="file" id="tk_files" accept="image/*,video/*" multiple hidden></label>
+              <p class="hint" id="tkMediaHint" style="display:block;margin:0;font-weight:500">Tối đa 6 tệp. Ảnh tự thu nhỏ cho nhẹ. Video tối đa 3 phút; quay ở chất lượng thường (1080p hoặc 720p) cho tải lên nhanh.</p>
+            </div>
             <label class="f wide"><span class="lt"><i data-lucide="users-round"></i>Giao cho</span><select id="tk_to"></select></label>
             <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Ở farm</span><select id="tk_farm"><option value="0">Chung</option><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option></select></label>
             <label class="f"><span class="lt"><i data-lucide="calendar-clock"></i>Hạn xong</span><input type="date" id="tk_due"></label>
@@ -1048,6 +1053,34 @@ a{color:inherit}
       </div>
       <div class="demo"><i data-lucide="info"></i><span id="tkNotifyNote">Khi có việc mới, chuông và ô Giao việc hiện số đỏ ngay lúc người nhận mở app. Muốn báo ngay cho người nhận đang không mở app, bấm "Báo qua Zalo" sau khi giao.</span></div>
     </div>
+    <div class="tkviewer" id="tkViewer" hidden role="dialog" aria-label="Xem ảnh, video">
+      <button type="button" class="tkvbtn tkvclose" data-tkv="close" aria-label="Đóng"><i data-lucide="x"></i></button>
+      <button type="button" class="tkvbtn tkvprev" data-tkv="prev" aria-label="Trước"><i data-lucide="chevron-left"></i></button>
+      <div class="tkvbody" id="tkvBody"></div>
+      <button type="button" class="tkvbtn tkvnext" data-tkv="next" aria-label="Sau"><i data-lucide="chevron-right"></i></button>
+      <div class="tkvcount" id="tkvCount"></div>
+    </div>
+    <style>
+      .tkmedia{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+      .tkmedia:empty{display:none}
+      .tkthumb{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--line);border:0;padding:0;cursor:pointer;min-width:0}
+      .tkthumb img,.tkthumb video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+      .tkthumb .play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.28)}
+      .tkthumb .play svg{width:30px;height:30px}
+      .tkthumb .dur{position:absolute;right:5px;bottom:4px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000}
+      .tkthumb .rm{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+      .tkthumb .rm svg{width:15px;height:15px}
+      .tkprog{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:8px}
+      .tkprog b{display:block;height:100%;background:var(--green);width:0;transition:width .2s}
+      .tkviewer{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:calc(56px + env(safe-area-inset-top,0px)) 8px calc(40px + env(safe-area-inset-bottom,0px))}
+      .tkvbody{max-width:100%;max-height:100%;display:flex;align-items:center;justify-content:center;min-width:0}
+      .tkvbody img,.tkvbody video{max-width:100%;max-height:calc(100vh - 110px);border-radius:8px;display:block}
+      .tkvbtn{position:absolute;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;z-index:2}
+      .tkvclose{top:calc(8px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px))}
+      .tkvprev{left:calc(6px + env(safe-area-inset-left,0px));top:50%;transform:translateY(-50%)}
+      .tkvnext{right:calc(6px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%)}
+      .tkvcount{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#ddd;font-size:13px;font-weight:600}
+    </style>
   </section>
 
 <!-- PHAN QUYEN -->
@@ -3382,6 +3415,7 @@ document.addEventListener("change", async e => {
 /* ---------- giao việc: the boss gives a job to a department or a person; they accept it, then mark it done ----------
    status: moi (waiting) → nhan (accepted, being done) → xong (done); the giver can send it back (lamlai) or cancel (huy).
    Anyone in the department sees a department job; whoever taps "Nhận việc" first does it. */
+let tkPicked = [], tkBusy = false, tkView = null;
 let tasks = [], tkDepts = null, tkMyTab = "can", tkSentTab = "mo", tkOpen = null, tkLastShare = null, tkPrev = null;
 const TK_DEFAULT_DEPTS = ["Cảnh quan", "Điện nước", "Kỹ thuật"];
 const TK_ST = {moi:["Chờ nhận","p-due","hourglass"], nhan:["Đang làm","p-plan","hammer"], lamlai:["Làm lại","p-phi","rotate-ccw"], xong:["Đã xong","p-done","circle-check"], huy:["Đã hủy","p-done","ban"]};
@@ -3470,6 +3504,7 @@ function tkCard(t, side){
     <div class="t">${esc(t.title)}</div>
     <div class="row" style="margin-top:3px"><span class="pill ${stC}">${ic(stI)}${stN}</span>${t.urgent ? `<span class="pill p-due">${ic("zap")}Gấp</span>` : ""}${tkOver(t) ? `<span class="pill p-due">${ic("alarm-clock")}Quá hạn</span>` : ""}${busyOther && side === "mine" ? `<span class="pill p-done">${esc(tkWho(t.acceptedBy))} đã nhận</span>` : ""}</div>
     ${t.note ? `<div class="d" style="margin-top:4px">${esc(t.note)}</div>` : ""}
+    ${(t.media || []).length ? `<div class="tkmedia" style="margin-top:8px">${t.media.map((m, i) => tkThumb(m, `data-tkview="${t.id}:${i}"`)).join("")}</div>` : ""}
     <div class="d" style="margin-top:4px">${lines}</div>${trail}
     ${acts ? `<div class="row" style="margin-top:8px">${acts}</div>` : ""}</div></li>`;
 }
@@ -3531,7 +3566,7 @@ document.addEventListener("click", async e => {
   if (act === "lamlai") return tkUpdate(t.id, {status:"lamlai", redoNote:(($("#tkRedoNote") || {}).value || "").trim(), redoAt:Date.now()});
   if (act === "huy") return tkUpdate(t.id, {status:"huy"});
   if (act === "moxoa"){ tkOpen = {id:t.id, kind:"xoa"}; return render(); }
-  if (act === "xoa"){ try { await db.doc("giaoviec/" + t.id).delete(); tkOpen = null; } catch(err){ toast(fbMsg(err), true); } return render(); }
+  if (act === "xoa"){ try { await db.doc("giaoviec/" + t.id).delete(); tkOpen = null; tkDelFiles(t.media); } catch(err){ toast(fbMsg(err), true); } return render(); }
   if (act === "baozalo") return tkShare(t);
 });
 $("#tkForm").addEventListener("submit", async ev => {
@@ -3544,17 +3579,22 @@ $("#tkForm").addEventListener("submit", async ev => {
   const [toKind, ...rest] = to.split(":"), toId = rest.join(":");
   const due = $("#tk_due").value;
   if (due && due < today) return fail("Hạn xong đang ở ngày đã qua.");
-  const rec = {title, note:$("#tk_note").value.trim(), toKind, toId, farm:Number($("#tk_farm").value) || 0, due, urgent:$("#tk_urgent").checked,
+  if (tkBusy) return;
+  tkBusy = true; $("#tkSave").disabled = true;
+  let media = [];
+  try { media = await tkUpload(); }
+  catch(err){ tkBusy = false; $("#tkSave").disabled = false; $("#tkProgBox") && ($("#tkProgBox").hidden = true); return fail(tkUpErr(err)); }
+  const rec = {title, note:$("#tk_note").value.trim(), media, toKind, toId, farm:Number($("#tk_farm").value) || 0, due, urgent:$("#tk_urgent").checked,
     status:"moi", createdBy:me, createdAt:Date.now(), updatedAt:Date.now(), updatedBy:me};
   $("#tkSave").disabled = true;
   try {
     const r = await db.collection("giaoviec").add(rec);
     tkLastShare = r.id;
     msg.className = "formmsg ok"; msg.textContent = `Đã giao cho ${tkTarget(rec)}. Họ thấy ngay khi mở app.`;
-    $("#tk_title").value = ""; $("#tk_note").value = ""; $("#tk_due").value = ""; $("#tk_urgent").checked = false;
+    $("#tk_title").value = ""; $("#tk_note").value = ""; tkClearPick(); $("#tk_due").value = ""; $("#tk_urgent").checked = false;
     tkSentTab = "mo";
   } catch(err){ fail(DEMO ? "Không lưu được: " + (err && err.message) : fbMsg(err)); }
-  finally { $("#tkSave").disabled = false; render(); }
+  finally { tkBusy = false; $("#tkSave").disabled = false; render(); }
 });
 $("#tkDeptForm").addEventListener("submit", async ev => {
   ev.preventDefault();
@@ -3565,6 +3605,124 @@ $("#tkDeptForm").addEventListener("submit", async ev => {
   catch(err){ m.className = "formmsg err"; m.textContent = fbMsg(err); }
 });
 
+
+/* ---------- photos and videos on a job ----------
+   real app: files go to Firebase Storage (needs the Blaze plan), the job keeps their links.
+   demo: photos only, shrunk and kept inside the job (the phone's storage is small). */
+const TK_MAX_FILES = 6, TK_MAX_VID_S = 180, TK_MAX_VID_MB = 250;
+const tkDur = s => `${Math.floor(s / 60)}:${pad(Math.round(s % 60))}`;
+function tkThumb(m, attr){
+  const src = esc(m.url || m.preview || "");
+  return m.kind === "video"
+    ? `<button type="button" class="tkthumb" ${attr} aria-label="Xem video"><video src="${src}#t=0.1" preload="metadata" muted playsinline></video><span class="play">${ic("play")}</span>${m.dur ? `<span class="dur">${tkDur(m.dur)}</span>` : ""}</button>`
+    : `<button type="button" class="tkthumb" ${attr} aria-label="Xem ảnh"><img src="${src}" alt="" loading="lazy"></button>`;
+}
+function tkRenderPick(){
+  const box = $("#tkPick"); if (!box) return;
+  box.innerHTML = tkPicked.map((m, i) => tkThumb(m, `data-tkview="pick:${i}"`).replace("</button>", `<span class="rm" role="button" data-tkrm="${i}" aria-label="Bỏ tệp này">${ic("x")}</span></button>`)).join("");
+  icons();
+}
+function tkClearPick(){ tkPicked.forEach(m => { try { URL.revokeObjectURL(m.preview); } catch(e){} }); tkPicked = []; tkRenderPick(); }
+async function tkShrink(file, max, q){
+  let bmp; try { bmp = await createImageBitmap(file); } catch(e){
+    bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("Không đọc được ảnh này.")); im.src = URL.createObjectURL(file); });
+  }
+  const w0 = bmp.width, h0 = bmp.height, k = Math.min(1, max / Math.max(w0, h0)), w = Math.round(w0 * k), h = Math.round(h0 * k);
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(bmp, 0, 0, w, h);
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", q));
+  if (!blob) throw new Error("Không nén được ảnh.");
+  return {blob, w, h};
+}
+const tkVidLen = file => new Promise(res => {
+  const v = document.createElement("video"), u = URL.createObjectURL(file); let done = false;
+  const end = d => { if (done) return; done = true; URL.revokeObjectURL(u); res(d); };
+  v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => end(isFinite(v.duration) ? v.duration : 0); v.onerror = () => end(0);
+  setTimeout(() => end(0), 8000); v.src = u;
+});
+document.addEventListener("change", async e => {
+  if (e.target.id !== "tk_files") return;
+  const files = [...e.target.files]; e.target.value = "";
+  const msg = $("#tkMsg"), warn = t => { msg.className = "formmsg err"; msg.textContent = t; };
+  msg.textContent = "";
+  for (const f of files){
+    if (tkPicked.length >= TK_MAX_FILES){ warn(`Mỗi việc tối đa ${TK_MAX_FILES} ảnh, video.`); break; }
+    const isVid = /^video\//.test(f.type) || /\.(mov|mp4|m4v|3gp|webm)$/i.test(f.name);
+    try {
+      if (isVid){
+        if (DEMO){ warn("Bản demo chỉ đính kèm được ảnh. Video có ở bản thật."); continue; }
+        if (f.size > TK_MAX_VID_MB * 1048576){ warn(`Video "${f.name}" nặng ${Math.round(f.size / 1048576)} MB, quá ${TK_MAX_VID_MB} MB. Quay ngắn hơn hoặc chất lượng thấp hơn.`); continue; }
+        const dur = await tkVidLen(f);
+        if (dur > TK_MAX_VID_S){ warn(`Video dài ${tkDur(dur)}, quá 3 phút. Cắt ngắn bớt rồi chọn lại.`); continue; }
+        tkPicked.push({kind:"video", blob:f, type:f.type || "video/mp4", ext:(f.name.split(".").pop() || "mp4").toLowerCase().slice(0, 4), dur:Math.round(dur), size:f.size, preview:URL.createObjectURL(f)});
+      } else {
+        const r = await tkShrink(f, DEMO ? 900 : 1600, DEMO ? 0.7 : 0.82);
+        tkPicked.push({kind:"anh", blob:r.blob, type:"image/jpeg", ext:"jpg", w:r.w, h:r.h, size:r.blob.size, preview:URL.createObjectURL(r.blob)});
+      }
+    } catch(err){ warn((err && err.message) || "Không đọc được tệp này."); }
+  }
+  tkRenderPick();
+});
+const tkDataUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+async function tkStorage(){
+  if (!FB.S){ FB.S = await import(FB_URL("storage")); FB.st = FB.S.getStorage(FB.app); }
+  return FB;
+}
+/* upload what was picked; returns the list kept on the job */
+async function tkUpload(){
+  if (!tkPicked.length) return [];
+  if (DEMO) return Promise.all(tkPicked.map(async m => ({kind:"anh", url:await tkDataUrl(m.blob), w:m.w, h:m.h})));
+  const {S, st} = await tkStorage();
+  const folder = `tk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const total = tkPicked.reduce((a, m) => a + m.size, 0) || 1, done = [];
+  let sent = 0;
+  const show = (i, part) => {
+    const pct = Math.min(100, Math.round((sent + part) / total * 100));
+    const msg = $("#tkMsg"); msg.className = "formmsg"; msg.innerHTML = `Đang tải lên ${i + 1}/${tkPicked.length} · ${pct}%<div class="tkprog"><b style="width:${pct}%"></b></div>`;
+  };
+  try {
+    for (let i = 0; i < tkPicked.length; i++){
+      const m = tkPicked[i], path = `giaoviec/${folder}/${i + 1}-${m.kind}.${m.ext}`, r = S.ref(st, path);
+      show(i, 0);
+      await new Promise((res, rej) => { const task = S.uploadBytesResumable(r, m.blob, {contentType:m.type, cacheControl:"public,max-age=31536000"}); task.on("state_changed", x => show(i, x.bytesTransferred), rej, res); });
+      sent += m.size;
+      done.push({kind:m.kind, path, url:await S.getDownloadURL(r), size:m.size, ...(m.kind === "anh" ? {w:m.w, h:m.h} : {dur:m.dur})});
+    }
+  } catch(err){ tkDelFiles(done); throw err; }
+  return done;
+}
+function tkDelFiles(list){
+  if (DEMO || !list || !list.length) return;
+  tkStorage().then(({S, st}) => list.forEach(m => m.path && S.deleteObject(S.ref(st, m.path)).catch(() => {}))).catch(() => {});
+}
+function tkUpErr(err){
+  const c = String((err && (err.code || err.message)) || "");
+  if (/unauthorized|permission/.test(c)) return "Không được phép tải ảnh, video lên. Chủ farm kiểm tra đã dán quy tắc Storage (storage.rules) chưa.";
+  if (/bucket|not-found|404|unknown|project-not-found/.test(c)) return "Kho ảnh, video (Storage) chưa bật. Cần dự án ở gói Blaze và bật Storage trong Firebase.";
+  if (/retry-limit|network|canceled/.test(c)) return "Mạng yếu nên tải lên không xong. Thử lại ở chỗ có wifi hoặc sóng mạnh hơn.";
+  if (/quota/.test(c)) return "Kho ảnh, video đã chạm hạn mức. Báo chủ farm kiểm tra Firebase.";
+  if (/Failed to fetch|import/i.test(c)) return "Không tải được phần xử lý ảnh, video. Kiểm tra mạng rồi thử lại.";
+  return "Không tải ảnh, video lên được: " + c;
+}
+/* full-screen viewer */
+function tkOpenView(list, i){ tkView = {list, i}; tkShowView(); }
+function tkShowView(){
+  const v = $("#tkViewer"); if (!tkView){ v.hidden = true; $("#tkvBody").innerHTML = ""; return; }
+  const {list, i} = tkView, m = list[i], src = esc(m.url || m.preview || "");
+  $("#tkvBody").innerHTML = m.kind === "video" ? `<video src="${src}" controls playsinline autoplay></video>` : `<img src="${src}" alt="Ảnh việc được giao">`;
+  $("#tkvCount").textContent = list.length > 1 ? `${i + 1} / ${list.length}` : "";
+  v.querySelector(".tkvprev").hidden = v.querySelector(".tkvnext").hidden = list.length < 2;
+  v.hidden = false; icons();
+}
+document.addEventListener("click", e => {
+  const rm = e.target.closest("[data-tkrm]");
+  if (rm){ e.preventDefault(); e.stopPropagation(); const [m] = tkPicked.splice(+rm.dataset.tkrm, 1); try { URL.revokeObjectURL(m.preview); } catch(x){} return tkRenderPick(); }
+  const tv = e.target.closest("[data-tkview]");
+  if (tv){ const [id, i] = tv.dataset.tkview.split(":"); const list = id === "pick" ? tkPicked : ((tasks.find(t => t.id === id) || {}).media || []); if (list[+i]) tkOpenView(list, +i); return; }
+  const b = e.target.closest("[data-tkv]");
+  if (b && tkView){ const a = b.dataset.tkv; if (a === "close") tkView = null; else tkView.i = (tkView.i + (a === "next" ? 1 : -1) + tkView.list.length) % tkView.list.length; return tkShowView(); }
+  if (e.target.id === "tkViewer"){ tkView = null; tkShowView(); }
+}, true);
+document.addEventListener("keydown", e => { if (tkView && e.key === "Escape"){ tkView = null; tkShowView(); } });
 /* ---------- render ---------- */
 function render(){
   const s = scoped();

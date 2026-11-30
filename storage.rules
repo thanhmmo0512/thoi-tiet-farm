@@ -1,0 +1,24 @@
+rules_version = '2';
+// Măng Đỏ FarmStay: ảnh, video đính kèm việc được giao.
+// Dán vào Firebase console → Storage → Rules → Publish (Firebase sẽ hỏi cho phép Storage đọc Firestore: bấm Cho phép).
+service firebase.storage {
+  match /b/{bucket}/o {
+    function accPath() { return /databases/(default)/documents/nguoidung/$(request.auth.uid); }
+    function acc() { return firestore.get(accPath()).data; }
+    function active() { return request.auth != null && firestore.exists(accPath()) && acc().active != false; }
+    // people allowed to give jobs (owner, boss, or anyone ticked "Giao việc")
+    function giver() { return active() && (acc().tpl in ['chu', 'sep'] || 'giaoviec' in acc().perms); }
+
+    match /giaoviec/{folder}/{file} {
+      allow read: if active() && acc().tpl != 'doitac';
+      allow create: if giver()
+        && request.resource.size < 260 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|video/.*');
+      allow delete: if giver();
+      allow update: if false;
+    }
+    match /{all=**} {
+      allow read, write: if false;
+    }
+  }
+}
