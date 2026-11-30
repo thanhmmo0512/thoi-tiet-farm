@@ -50,6 +50,22 @@ service cloud.firestore {
       allow update: if owner() || (writer() && farmOk(resource.data.farm) && farmOk(request.resource.data.farm));
       allow delete: if owner();
     }
+    // giao việc: people with "giaoviec" give jobs; the person (or anyone in the department) a job is for
+    // may only accept it, then mark the job they accepted as done
+    match /giaoviec/{id} {
+      function forMe(d) { return (d.toKind == 'nguoi' && d.toId == request.auth.uid)
+        || (d.toKind == 'bophan' && me().get('bophan', '') != '' && d.toId == me().get('bophan', '')); }
+      allow read: if active() && me().tpl != 'doitac';
+      allow create: if perm('giaoviec') && request.resource.data.createdBy == request.auth.uid && request.resource.data.status == 'moi';
+      allow update: if perm('giaoviec')
+        || (active() && me().tpl != 'doitac' && forMe(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedBy', 'acceptedAt', 'doneBy', 'doneAt', 'doneNote', 'updatedAt', 'updatedBy'])
+            && request.resource.data.updatedBy == request.auth.uid
+            && ((resource.data.status == 'moi' && request.resource.data.status == 'nhan' && request.resource.data.acceptedBy == request.auth.uid)
+              || (resource.data.status in ['nhan', 'lamlai'] && resource.data.acceptedBy == request.auth.uid
+                  && request.resource.data.status == 'xong' && request.resource.data.doneBy == request.auth.uid)));
+      allow delete: if owner() || (perm('giaoviec') && resource.data.createdBy == request.auth.uid);
+    }
     match /nhacviec/{id} {
       allow read: if active();
       allow create, update: if writer();

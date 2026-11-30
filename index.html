@@ -128,7 +128,7 @@ textarea{resize:vertical}
 .aidet{display:block;margin-top:8px;font-size:11px;color:var(--muted);word-break:break-word;user-select:text}
 #aiCfgBox .checkline{align-items:flex-start;min-height:0;margin-top:8px}
 #aiCfgBox .checkline input{flex:none;margin-top:2px}
-.fbtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;max-width:min(92vw,460px);padding:12px 16px;border-radius:14px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.fbtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;max-width:min(92vw,460px);padding:12px 16px;border-radius:14px;background:var(--fg);color:var(--bg);font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .fbtoast.bad{background:var(--red);color:#fff}
 .brandlogo{display:block;width:min(200px,56vw);height:auto;margin:0 auto 4px;border-radius:20px;background:#fff;padding:6px}
 .hstrip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
@@ -542,6 +542,7 @@ a{color:inherit}
           <button class="mi" type="button" data-go="nhap"><span class="circ c-green"><i data-lucide="notebook-pen"></i></span><span class="lbl">Nhập liệu</span></button>
           <button class="mi" type="button" data-go="kho" data-kscroll><span class="circ c-green"><i data-lucide="package-plus"></i></span><span class="lbl">Nhập kho</span></button>
           <button class="mi" type="button" data-go="nhac"><span class="circ c-red"><i data-lucide="bell-ring"></i><span class="badge" id="nhacBadge" hidden></span></span><span class="lbl">Nhắc việc</span></button>
+          <button class="mi" type="button" data-go="viec"><span class="circ c-amber"><i data-lucide="clipboard-list"></i><span class="badge" id="viecBadge" hidden></span></span><span class="lbl" id="viecLbl">Giao việc</span></button>
           <button class="mi" type="button" data-go="baove"><span class="circ c-grey"><i data-lucide="shield-check"></i></span><span class="lbl">Thùng rác & sao lưu</span></button>
           <button class="mi" type="button" data-go="taikhoan" id="tilePq"><span class="circ c-amber"><i data-lucide="users-round"></i></span><span class="lbl" id="tilePqLbl">Tài khoản & phân quyền</span></button>
         </div>
@@ -992,6 +993,7 @@ a{color:inherit}
             <p class="hint wide" id="u_pwNote" hidden>Mật khẩu do người dùng tự đổi trong mục Tài khoản. Nếu họ quên mật khẩu: khóa tài khoản này rồi tạo tài khoản mới với tên đăng nhập khác.</p>
             <label class="f"><span class="lt"><i data-lucide="id-card"></i>Vai trò mẫu</span><select id="u_tpl"></select></label>
             <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm phụ trách</span><select id="u_farm"><option value="0">Cả 3 farm</option><option value="1">Chỉ Farm 1</option><option value="2">Chỉ Farm 2</option><option value="3">Chỉ Farm 3</option></select></label>
+            <label class="f"><span class="lt"><i data-lucide="users-round"></i>Bộ phận (nhận việc)</span><select id="u_bophan"></select></label>
             <label class="f checkline"><input type="checkbox" id="u_view"><span>Chỉ xem, không được nhập, sửa</span></label>
           </div>
           <h3 class="sub2">Được thấy những tính năng</h3>
@@ -1012,7 +1014,43 @@ a{color:inherit}
     </div>
   </section>
 
-  <!-- PHAN QUYEN -->
+    <!-- GIAO VIEC -->
+  <section class="screen" data-screen="viec" hidden>
+    <div class="sheet flat">
+      <div class="section"><h2>Việc của tôi <small id="tkMyCount"></small></h2>
+        <div class="filters" id="tkMyTabs"></div>
+        <ul class="list" id="tkMine"></ul>
+      </div>
+      <div class="section" id="tkGiveBox" hidden><h2>Giao việc mới</h2>
+        <form id="tkForm" class="fiform" novalidate style="margin-top:0">
+          <div class="fields">
+            <label class="f wide"><span class="lt"><i data-lucide="clipboard-pen"></i>Việc cần làm</span><input id="tk_title" maxlength="120" placeholder="VD: Cắt cỏ lối đi khu homestay"></label>
+            <label class="f wide"><span class="lt"><i data-lucide="text"></i>Mô tả thêm (không bắt buộc)</span><textarea id="tk_note" rows="2" maxlength="600" placeholder="Làm ở đâu, cần chú ý gì"></textarea></label>
+            <label class="f wide"><span class="lt"><i data-lucide="users-round"></i>Giao cho</span><select id="tk_to"></select></label>
+            <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Ở farm</span><select id="tk_farm"><option value="0">Chung</option><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option></select></label>
+            <label class="f"><span class="lt"><i data-lucide="calendar-clock"></i>Hạn xong</span><input type="date" id="tk_due"></label>
+            <label class="f checkline wide"><input type="checkbox" id="tk_urgent"><span>Việc gấp</span></label>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn primary block" type="submit" id="tkSave"><i data-lucide="send"></i>Giao việc</button></div>
+          <div id="tkMsg" class="formmsg" role="status"></div>
+          <div id="tkShare" hidden style="margin-top:8px"></div>
+        </form>
+      </div>
+      <div class="section" id="tkSentBox" hidden><h2>Việc đã giao <small id="tkSentCount"></small></h2>
+        <div class="filters" id="tkSentTabs"></div>
+        <ul class="list" id="tkSent"></ul>
+      </div>
+      <div class="section" id="tkDeptBox" hidden><h2>Bộ phận</h2>
+        <p class="hint" style="display:block">Giao cho một bộ phận thì mọi người trong bộ phận đó đều thấy việc, ai bấm “Nhận việc” trước thì người đó làm. Gán người vào bộ phận ở mục Tài khoản và quyền.</p>
+        <div class="filters" id="tkDepts" style="flex-wrap:wrap"></div>
+        <form id="tkDeptForm" class="row" novalidate style="margin-top:8px;flex-wrap:nowrap"><input id="tk_dept" maxlength="30" placeholder="Thêm bộ phận, VD: Bảo vệ" style="flex:1;min-width:0"><button class="btn" type="submit"><i data-lucide="plus"></i>Thêm</button></form>
+        <div id="tkDeptMsg" class="formmsg" role="status"></div>
+      </div>
+      <div class="demo"><i data-lucide="info"></i><span id="tkNotifyNote">Khi có việc mới, chuông và ô Giao việc hiện số đỏ ngay lúc người nhận mở app. Muốn báo ngay cho người nhận đang không mở app, bấm "Báo qua Zalo" sau khi giao.</span></div>
+    </div>
+  </section>
+
+<!-- PHAN QUYEN -->
   <section class="screen" data-screen="phanquyen" hidden>
     <div class="sheet flat">
       <div class="section"><h2>Người quản lý từng farm</h2><ul class="list" id="pqList"></ul></div>
@@ -1108,7 +1146,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest(".tabbar [data-tab]"); if (t) go(t.dataset.tab);
 });
 $("#backBtn").addEventListener("click", () => go(screen === homeOf() ? "taikhoan" : homeOf()));
-$("#bellBtn").addEventListener("click", () => go("nhac"));
+$("#bellBtn").addEventListener("click", () => { const c = tkCounts(); go(c.mine + c.news > 0 || !can("nhac") ? "viec" : "nhac"); });
 
 /* ---------- filters ---------- */
 const seasonsList = () => [...new Set(entries.map(e=>e.season).filter(Boolean))].sort().reverse();
@@ -2484,6 +2522,7 @@ const FEATS = [
   ["baocao","Báo cáo lãi lỗ","receipt","Doanh thu, chi phí, lợi nhuận, thu hồi vốn"],
   ["quy","Sổ quỹ, công nợ","wallet","Tiền mặt, tài khoản, công nợ"],
   ["hoso","Hồ sơ phun cho đối tác","file-check-2","Nhật ký phun để gửi đối tác"],
+  ["giaoviec","Giao việc","clipboard-list","Giao việc cho bộ phận, người làm và theo dõi"],
 ];
 const ALLF = FEATS.map(f => f[0]);
 const TPL = {
@@ -2491,6 +2530,7 @@ const TPL = {
   sep:{n:"Sếp", perms:ALLF, view:true, i:"eye"},
   quanly:{n:"Quản lý farm", perms:["phun","kho","thoitiet"], view:false, i:"user-round"},
   thukho:{n:"Thủ kho", perms:["kho","thoitiet"], view:false, i:"package"},
+  nhanvien:{n:"Nhân viên (chỉ nhận việc)", perms:[], view:false, i:"hard-hat"},
   doitac:{n:"Đối tác nhập hàng", perms:["hoso"], view:true, i:"handshake"},
   tuychon:{n:"Tùy chỉnh", perms:null, view:null, i:"sliders-horizontal"},
 };
@@ -2511,6 +2551,7 @@ function canScreen(name){
   if (name === "dangnhap") return false;
   if (name === "home" || name === "taikhoan" || name === "list") return true;
   if (name === "nhap") return canEnterNhap();
+  if (name === "viec") return curAcc.tpl !== "doitac";
   const f = SCREEN_FEAT[name];
   return !f || can(f);
 }
@@ -2518,6 +2559,7 @@ function canScreen(name){
 function homeOf(){
   if (!curAcc) return "dangnhap";
   if (curAcc.tpl === "doitac" || ((curAcc.perms || []).length === 1 && curAcc.perms[0] === "hoso" && curAcc.tpl !== "chu")) return "doitac";
+  if (!["chu","sep"].includes(curAcc.tpl) && !(curAcc.perms || []).length) return "viec";
   return "home";
 }
 async function pinHash(user, pin){
@@ -2543,7 +2585,8 @@ function applyPerms(){
   [["#totalKg", "tongquan"], ["#todoList", null]].forEach(([id, f]) => { const s = homeSec(id); if (s) s.hidden = f ? !can(f) : !(can("nhac") || can("phun") || can("bon") || can("trong")); });
   { const st = document.querySelector(".wxstrip"); if (st){ st.hidden = !can("thoitiet"); st.closest(".section").hidden = !can("thoitiet") && $("#sampleBar").hidden; } }
   document.querySelectorAll(".wxbadge").forEach(b => b.hidden = !can("thoitiet"));
-  $("#bellBtn").hidden = !can("nhac");
+  $("#bellBtn").hidden = !(can("nhac") || canTasks());
+  { const vl = $("#viecLbl"); TITLES.viec = canGive() ? "Giao việc" : "Việc của tôi"; if (vl) vl.textContent = canGive() ? "Giao việc" : "Việc được giao"; }
   const tabs = [...document.querySelectorAll(".tabbar [data-tab]")];
   tabs.forEach(b => b.hidden = !(b.dataset.tab === "home" || canScreen(b.dataset.tab)));
   const shown = tabs.filter(b => !b.hidden).length;
@@ -2623,7 +2666,7 @@ function renderTaiKhoan(){
     $("#accList").innerHTML = accList.map(x => { const p = permsOf(x), off = x.active === false;
       return `<li class="item ${off ? "plan" : ""}"><span class="tico ${off ? "c-grey" : x.tpl === "chu" ? "c-amber" : "c-green"}">${ic(off ? "lock" : (TPL[x.tpl] || TPL.tuychon).i)}</span><div class="body">
         <div class="t">${esc(x.name)}${isRootId(x.id) ? " · chủ chính" : ""}${x.id === curAcc.id ? " · bạn" : ""}</div>
-        <div class="d"><span>${ic("at-sign")}${esc(x.user)}</span><span>${tplName(x)}</span><span>${ic("warehouse")}${farmLbl(x)}</span>${x.view ? `<span>${ic("eye")}Chỉ xem</span>` : ""}${off ? `<span class="down">${ic("lock")}Đang khóa</span>` : ""}</div>
+        <div class="d"><span>${ic("at-sign")}${esc(x.user)}</span><span>${tplName(x)}</span><span>${ic("warehouse")}${farmLbl(x)}</span>${x.bophan ? `<span>${ic("users-round")}${esc(x.bophan)}</span>` : ""}${x.view ? `<span>${ic("eye")}Chỉ xem</span>` : ""}${off ? `<span class="down">${ic("lock")}Đang khóa</span>` : ""}</div>
         <div class="featchips">${x.tpl === "chu" ? `<span>${ic("crown")}Toàn quyền</span>` : FEATS.filter(f => p.includes(f[0])).map(f => `<span>${ic(f[2])}${f[1]}</span>`).join("") || `<span class="down">Chưa cấp tính năng nào</span>`}</div>
         <div class="row" style="gap:6px;flex-wrap:wrap">${canManage(x) ? `<button type="button" class="btn sm" data-accedit="${esc(x.id)}">${ic("pencil")}Sửa quyền</button>` : ""}
         ${x.id !== curAcc.id ? `<button type="button" class="btn sm ghost" data-accas="${esc(x.id)}">${ic("eye")}Xem thử</button>${canManage(x) ? `<button type="button" class="btn sm ghost ${off ? "" : "danger"}" data-acclock="${esc(x.id)}">${ic(off ? "lock-open" : "lock")}${off ? "Mở khóa" : "Khóa"}</button>` : ""}` : ""}
@@ -2652,7 +2695,8 @@ function openAccForm(id){
   $("#u_pin").setAttribute("inputmode", DEMO ? "numeric" : "text"); $("#u_pin").maxLength = DEMO ? 6 : 64; $("#u_pin").placeholder = DEMO ? "4–6 số" : "VD: farm2-2026";
   $("#u_pwNote").hidden = DEMO || !id;
   $("#u_tpl").innerHTML = Object.entries(TPL).filter(([k]) => k !== "chu" || iAmRoot() || a.tpl === "chu").map(([k, t]) => `<option value="${k}">${t.n}</option>`).join("");
-  $("#u_tpl").value = a.tpl || "tuychon"; $("#u_farm").value = String(Number(a.farm) || 0); $("#u_view").checked = !!a.view;
+  $("#u_tpl").value = a.tpl || "tuychon"; $("#u_farm").value = String(Number(a.farm) || 0);
+  $("#u_bophan").innerHTML = `<option value="">Không thuộc bộ phận nào</option>` + [...new Set([...deptList(), a.bophan].filter(Boolean))].map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join(""); $("#u_bophan").value = a.bophan || ""; $("#u_view").checked = !!a.view;
   const self = id === curAcc.id;
   $("#u_tpl").disabled = self; $("#u_view").disabled = self || a.tpl === "chu";
   featBoxes(permsOf(a), a.tpl === "chu");
@@ -2692,9 +2736,8 @@ $("#accForm").addEventListener("submit", async ev => {
   if (isNew && accList.some(x => userKey(x.user) === user)) return fail("Tên đăng nhập này đã có người dùng.");
   if (DEMO && (isNew || pin) && !/^\d{4,6}$/.test(pin)) return fail("Mã PIN gồm 4 đến 6 chữ số.");
   if (!DEMO && isNew && pin.length < 6) return fail("Mật khẩu cần ít nhất 6 ký tự.");
-  if (tpl !== "chu" && !perms.length) return fail("Tick ít nhất một tính năng.");
   if (old && old.tpl === "chu" && tpl !== "chu" && accList.filter(x => x.tpl === "chu" && x.active !== false).length < 2) return fail("Phải còn ít nhất một chủ farm.");
-  const rec = {name, tpl, farm:farmN, view, perms, updatedAt:Date.now(), updatedBy:me};
+  const rec = {name, tpl, farm:farmN, view, perms, bophan:$("#u_bophan").value, updatedAt:Date.now(), updatedBy:me};
   if (DEMO && pin){ rec.pinHash = await pinHash(user || old.user, pin); rec.demoPin = ""; }
   $("#accSave").disabled = true;
   try {
@@ -3336,6 +3379,192 @@ document.addEventListener("change", async e => {
   catch(err){ $("#aiCfgMsg").className = "formmsg err"; $("#aiCfgMsg").textContent = "Không lưu được: " + fbMsg(err); }
   renderAiCfg();
 });
+/* ---------- giao việc: the boss gives a job to a department or a person; they accept it, then mark it done ----------
+   status: moi (waiting) → nhan (accepted, being done) → xong (done); the giver can send it back (lamlai) or cancel (huy).
+   Anyone in the department sees a department job; whoever taps "Nhận việc" first does it. */
+let tasks = [], tkDepts = null, tkMyTab = "can", tkSentTab = "mo", tkOpen = null, tkLastShare = null, tkPrev = null;
+const TK_DEFAULT_DEPTS = ["Cảnh quan", "Điện nước", "Kỹ thuật"];
+const TK_ST = {moi:["Chờ nhận","p-due","hourglass"], nhan:["Đang làm","p-plan","hammer"], lamlai:["Làm lại","p-phi","rotate-ccw"], xong:["Đã xong","p-done","circle-check"], huy:["Đã hủy","p-done","ban"]};
+TITLES.viec = "Giao việc";
+const deptList = () => (tkDepts && tkDepts.length ? tkDepts : TK_DEFAULT_DEPTS);
+const canTasks = () => !!curAcc && curAcc.tpl !== "doitac";
+const canGive = () => canTasks() && can("giaoviec");
+const seesAllTasks = () => !!curAcc && ["chu", "sep"].includes(curAcc.tpl);
+const tkMe = () => (curAcc ? curAcc.id : "");
+const tkMine = t => (t.toKind === "nguoi" && t.toId === tkMe()) || (t.toKind === "bophan" && !!(curAcc && curAcc.bophan) && t.toId === curAcc.bophan);
+const tkTarget = t => t.toKind === "bophan" ? `Bộ phận ${t.toId}` : (names[t.toId] || "Người đã bị khóa");
+const tkWho = id => (id === tkMe() ? "Bạn" : names[id] || "Người đã bị khóa");
+const tkOver = t => !!t.due && t.due < today && !["xong", "huy"].includes(t.status);
+const tkPeople = () => accList.filter(a => a.active !== false && a.tpl !== "doitac");
+const tkSeenKey = () => "svcd-tkseen-" + (me || "");
+/* new jobs for me + news on jobs I gave (accepted, done) that I have not looked at yet */
+function tkCounts(){
+  if (!canTasks()) return {mine:0, news:0};
+  const mine = tasks.filter(t => tkMine(t) && (t.status === "moi" || (t.status === "lamlai" && t.acceptedBy === tkMe()))).length;
+  const seen = lsGet(tkSeenKey(), {});
+  const news = canGive() ? tasks.filter(t => (t.createdBy === me || seesAllTasks()) && ["nhan", "xong"].includes(t.status) && t.updatedBy && t.updatedBy !== me && (t.updatedAt || 0) > (seen[t.id] || 0)).length : 0;
+  return {mine, news};
+}
+function tkMarkSeen(){
+  const seen = lsGet(tkSeenKey(), {});
+  tasks.forEach(t => { if (t.updatedAt) seen[t.id] = t.updatedAt; });
+  lsSet(tkSeenKey(), seen);
+}
+function tkBadges(due){
+  const c = tkCounts(), n = c.mine + c.news;
+  const vb = $("#viecBadge"); if (vb){ vb.hidden = !n; vb.textContent = n; }
+  const bell = (can("nhac") ? due : 0) + n;
+  $("#bellBadge").hidden = !bell; $("#bellBadge").textContent = bell;
+  try { if (navigator.setAppBadge){ n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch(e){}
+}
+/* the live listener: tell the person when something arrives while the app is open */
+function tkOnSnap(list){
+  const old = tkPrev; tkPrev = Object.fromEntries(list.map(t => [t.id, t]));
+  tasks = list;
+  if (!old || !canTasks()) return;
+  for (const t of list){
+    const o = old[t.id];
+    if (tkMine(t) && t.status === "moi" && (!o || o.status !== "moi")) toast(`Có việc mới${t.urgent ? " (GẤP)" : ""}: ${t.title}`);
+    else if (tkMine(t) && t.status === "lamlai" && t.acceptedBy === tkMe() && o && o.status !== "lamlai") toast(`Việc cần làm lại: ${t.title}`, true);
+    else if (o && canGive() && (t.createdBy === me || seesAllTasks()) && t.updatedBy !== me && o.status !== t.status && ["nhan", "xong"].includes(t.status))
+      toast(`${tkWho(t.updatedBy)} ${t.status === "nhan" ? "đã nhận việc" : "đã hoàn thành"}: ${t.title}`);
+  }
+}
+function tkTime(ms){ if (!ms) return ""; const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())} ${vnShort(iso(d))}`; }
+function tkCard(t, side){
+  const [stN, stC, stI] = TK_ST[t.status] || TK_ST.moi;
+  const busyOther = t.toKind === "bophan" && t.acceptedBy && t.acceptedBy !== tkMe();
+  const lines = [
+    side === "mine" ? `<span>${ic("user-round")}Giao bởi ${esc(tkWho(t.createdBy))}</span>` : `<span>${ic("users-round")}${esc(tkTarget(t))}</span>`,
+    Number(t.farm) ? `<span>${ic("warehouse")}Farm ${t.farm}</span>` : "",
+    t.due ? `<span>${ic("calendar-clock")}Hạn ${vnShort(t.due)}</span>` : "",
+    `<span>${ic("clock")}Giao lúc ${tkTime(t.createdAt)}</span>`,
+  ].join("");
+  const trail = [
+    t.acceptedBy ? `${ic("hand")}${esc(tkWho(t.acceptedBy))} nhận lúc ${tkTime(t.acceptedAt)}` : "",
+    t.status === "xong" ? `${ic("circle-check")}Xong lúc ${tkTime(t.doneAt)}${t.doneNote ? `: “${esc(t.doneNote)}”` : ""}` : "",
+    t.status === "lamlai" && t.redoNote ? `${ic("rotate-ccw")}Cần làm lại: “${esc(t.redoNote)}”` : "",
+  ].filter(Boolean).map(x => `<div class="d"><span>${x}</span></div>`).join("");
+  let acts = "";
+  const live = !viewAs;
+  if (side === "mine" && live){
+    if (t.status === "moi") acts = `<button type="button" class="btn sm primary" data-tkact="nhan" data-id="${t.id}">${ic("hand")}Nhận việc</button>`;
+    else if (["nhan", "lamlai"].includes(t.status) && t.acceptedBy === tkMe()){
+      acts = tkOpen && tkOpen.id === t.id && tkOpen.kind === "xong"
+        ? `<input id="tkDoneNote" maxlength="300" placeholder="Ghi chú khi xong (không bắt buộc)" style="flex:1;min-width:0"><button type="button" class="btn sm primary" data-tkact="xong" data-id="${t.id}">${ic("check")}Xác nhận xong</button><button type="button" class="btn sm ghost" data-tkact="dong">Thôi</button>`
+        : `<button type="button" class="btn sm primary" data-tkact="moxong" data-id="${t.id}">${ic("circle-check")}Hoàn thành</button>`;
+    }
+  }
+  if (side === "sent" && live && canGive() && (t.createdBy === me || can("admin"))){
+    if (tkOpen && tkOpen.id === t.id && tkOpen.kind === "lamlai")
+      acts = `<input id="tkRedoNote" maxlength="300" placeholder="Cần làm lại chỗ nào?" style="flex:1;min-width:0"><button type="button" class="btn sm primary" data-tkact="lamlai" data-id="${t.id}">${ic("rotate-ccw")}Gửi làm lại</button><button type="button" class="btn sm ghost" data-tkact="dong">Thôi</button>`;
+    else if (tkOpen && tkOpen.id === t.id && tkOpen.kind === "xoa")
+      acts = `<span class="hint" style="margin:0">Xóa hẳn việc này?</span><button type="button" class="btn sm danger" data-tkact="xoa" data-id="${t.id}">${ic("trash-2")}Xóa</button><button type="button" class="btn sm ghost" data-tkact="dong">Thôi</button>`;
+    else {
+      if (["moi", "nhan", "lamlai"].includes(t.status)) acts += `<button type="button" class="btn sm" data-tkact="baozalo" data-id="${t.id}">${ic("message-circle")}Báo qua Zalo</button><button type="button" class="btn sm ghost" data-tkact="huy" data-id="${t.id}">${ic("ban")}Hủy việc</button>`;
+      if (t.status === "xong") acts += `<button type="button" class="btn sm ghost" data-tkact="molamlai" data-id="${t.id}">${ic("rotate-ccw")}Yêu cầu làm lại</button>`;
+      if (["xong", "huy"].includes(t.status)) acts += `<button type="button" class="btn sm ghost danger" data-tkact="moxoa" data-id="${t.id}">${ic("trash-2")}Xóa</button>`;
+    }
+  }
+  return `<li class="item" style="align-items:flex-start"><span class="tico ${t.urgent ? "c-red" : "c-amber"}">${ic(t.urgent ? "siren" : "clipboard-list")}</span><div class="body">
+    <div class="t">${esc(t.title)}</div>
+    <div class="row" style="margin-top:3px"><span class="pill ${stC}">${ic(stI)}${stN}</span>${t.urgent ? `<span class="pill p-due">${ic("zap")}Gấp</span>` : ""}${tkOver(t) ? `<span class="pill p-due">${ic("alarm-clock")}Quá hạn</span>` : ""}${busyOther && side === "mine" ? `<span class="pill p-done">${esc(tkWho(t.acceptedBy))} đã nhận</span>` : ""}</div>
+    ${t.note ? `<div class="d" style="margin-top:4px">${esc(t.note)}</div>` : ""}
+    <div class="d" style="margin-top:4px">${lines}</div>${trail}
+    ${acts ? `<div class="row" style="margin-top:8px">${acts}</div>` : ""}</div></li>`;
+}
+const tkSort = (a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || (a.due || "9999").localeCompare(b.due || "9999") || (b.createdAt || 0) - (a.createdAt || 0);
+function renderTasks(){
+  if (!canTasks()) return;
+  const mine = tasks.filter(tkMine);
+  const open = mine.filter(t => ["moi", "nhan", "lamlai"].includes(t.status) && !(t.toKind === "bophan" && t.acceptedBy && t.acceptedBy !== tkMe() && t.status !== "moi"));
+  const done = mine.filter(t => t.status === "xong").sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 20);
+  $("#tkMyTabs").innerHTML = [["can", `Cần làm (${open.length})`, "list-todo"], ["xong", "Đã xong", "circle-check"]].map(([v, l, i]) => `<button type="button" class="chip" data-tkmytab="${v}" aria-pressed="${tkMyTab === v}">${ic(i)}${l}</button>`).join("");
+  const showMine = tkMyTab === "xong" ? done : open.sort(tkSort);
+  $("#tkMyCount").textContent = open.length ? `· ${open.length} việc` : "";
+  $("#tkMine").innerHTML = showMine.length ? showMine.map(t => tkCard(t, "mine")).join("")
+    : `<li class="none">${ic("circle-check")}${tkMyTab === "xong" ? "Chưa có việc nào hoàn thành." : curAcc.bophan || canGive() ? "Không có việc nào đang chờ bạn." : "Chưa có việc. Chủ farm gán bạn vào bộ phận thì việc của bộ phận sẽ hiện ở đây."}</li>`;
+
+  $("#tkGiveBox").hidden = $("#tkSentBox").hidden = !canGive();
+  $("#tkDeptBox").hidden = !can("admin");
+  if (canGive()){
+    const sel = $("#tk_to"), keep = sel.value, ppl = tkPeople();
+    sel.innerHTML = `<option value="">Chọn bộ phận hoặc người làm</option><optgroup label="Bộ phận">${deptList().map(d => { const n = ppl.filter(a => a.bophan === d).length; return `<option value="bophan:${esc(d)}">${esc(d)} (${n ? n + " người" : "chưa có ai"})</option>`; }).join("")}</optgroup>
+      <optgroup label="Từng người">${ppl.filter(a => a.id !== curAcc.id).map(a => `<option value="nguoi:${esc(a.id)}">${esc(a.name)}${a.bophan ? " · " + esc(a.bophan) : ""}</option>`).join("")}</optgroup>`;
+    if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+    const sent = tasks.filter(t => seesAllTasks() || t.createdBy === me);
+    const groups = {mo:sent.filter(t => ["moi", "nhan", "lamlai"].includes(t.status)), xong:sent.filter(t => t.status === "xong"), huy:sent.filter(t => t.status === "huy")};
+    $("#tkSentTabs").innerHTML = [["mo", `Đang mở (${groups.mo.length})`, "loader"], ["xong", `Đã xong (${groups.xong.length})`, "circle-check"], ["huy", "Đã hủy", "ban"]].map(([v, l, i]) => `<button type="button" class="chip" data-tksenttab="${v}" aria-pressed="${tkSentTab === v}">${ic(i)}${l}</button>`).join("");
+    const list = (groups[tkSentTab] || []).sort(tkSentTab === "mo" ? tkSort : (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 50);
+    $("#tkSentCount").textContent = groups.mo.length ? `· ${groups.mo.length} đang mở` : "";
+    $("#tkSent").innerHTML = list.length ? list.map(t => tkCard(t, "sent")).join("") : `<li class="none">${ic("clipboard-list")}Chưa có việc nào ở mục này.</li>`;
+    $("#tkShare").hidden = !tkLastShare;
+    if (tkLastShare) $("#tkShare").innerHTML = `<button type="button" class="btn block" data-tkact="baozalo" data-id="${tkLastShare}">${ic("message-circle")}Báo ngay qua Zalo / tin nhắn</button>`;
+  }
+  if (can("admin")) $("#tkDepts").innerHTML = deptList().map(d => `<span class="chip">${esc(d)} <small class="hint" style="margin:0">${tkPeople().filter(a => a.bophan === d).length} người</small><button type="button" class="linkbtn" data-tkdeldept="${esc(d)}" aria-label="Bỏ bộ phận ${esc(d)}">${ic("x")}</button></span>`).join("");
+  if (screen === "viec") tkMarkSeen();
+}
+async function tkUpdate(id, d){
+  try { await db.doc("giaoviec/" + id).update({...d, updatedAt:Date.now(), updatedBy:me}); tkOpen = null; }
+  catch(err){ toast("Không lưu được: " + (DEMO ? (err && err.message) : fbMsg(err)), true); }
+  render();
+}
+async function tkShare(t){
+  const text = `[Măng Đỏ FarmStay] ${t.urgent ? "VIỆC GẤP" : "Việc mới"} cho ${tkTarget(t)}: ${t.title}${t.due ? ` (hạn ${vnDate(t.due)})` : ""}${t.note ? `\n${t.note}` : ""}\nMở app để bấm Nhận việc: ${location.origin + location.pathname}`;
+  try { if (navigator.share){ await navigator.share({text}); return; } } catch(e){ if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); toast("Đã chép tin nhắn. Mở Zalo và dán vào cho người làm."); }
+  catch(e){ toast("Máy không cho chia sẻ tự động. Chụp màn hình việc này gửi qua Zalo.", true); }
+}
+document.addEventListener("click", async e => {
+  const mt = e.target.closest("[data-tkmytab]"); if (mt){ tkMyTab = mt.dataset.tkmytab; return render(); }
+  const st = e.target.closest("[data-tksenttab]"); if (st){ tkSentTab = st.dataset.tksenttab; tkOpen = null; return render(); }
+  const dd = e.target.closest("[data-tkdeldept]");
+  if (dd && can("admin")){ const list = deptList().filter(x => x !== dd.dataset.tkdeldept); try { await db.doc("config/bophan").set({list, updatedAt:Date.now(), updatedBy:me}); } catch(err){ toast(fbMsg(err), true); } return; }
+  const b = e.target.closest("[data-tkact]"); if (!b) return;
+  const act = b.dataset.tkact, t = tasks.find(x => x.id === b.dataset.id);
+  if (act === "dong"){ tkOpen = null; return render(); }
+  if (!t) return;
+  if (act === "nhan"){ if (t.status !== "moi") return toast("Việc này đã có người nhận.", true); return tkUpdate(t.id, {status:"nhan", acceptedBy:me, acceptedAt:Date.now()}); }
+  if (act === "moxong"){ tkOpen = {id:t.id, kind:"xong"}; render(); const i = $("#tkDoneNote"); if (i) i.focus(); return; }
+  if (act === "xong") return tkUpdate(t.id, {status:"xong", doneBy:me, doneAt:Date.now(), doneNote:($("#tkDoneNote") || {}).value ? $("#tkDoneNote").value.trim() : ""});
+  if (act === "molamlai"){ tkOpen = {id:t.id, kind:"lamlai"}; render(); const i = $("#tkRedoNote"); if (i) i.focus(); return; }
+  if (act === "lamlai") return tkUpdate(t.id, {status:"lamlai", redoNote:(($("#tkRedoNote") || {}).value || "").trim(), redoAt:Date.now()});
+  if (act === "huy") return tkUpdate(t.id, {status:"huy"});
+  if (act === "moxoa"){ tkOpen = {id:t.id, kind:"xoa"}; return render(); }
+  if (act === "xoa"){ try { await db.doc("giaoviec/" + t.id).delete(); tkOpen = null; } catch(err){ toast(fbMsg(err), true); } return render(); }
+  if (act === "baozalo") return tkShare(t);
+});
+$("#tkForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const msg = $("#tkMsg"), fail = x => { msg.className = "formmsg err"; msg.textContent = x; };
+  if (!canGive() || viewAs) return fail("Tài khoản này không được giao việc.");
+  const title = $("#tk_title").value.trim(), to = $("#tk_to").value;
+  if (!title) return fail("Nhập việc cần làm.");
+  if (!to) return fail("Chọn bộ phận hoặc người làm.");
+  const [toKind, ...rest] = to.split(":"), toId = rest.join(":");
+  const due = $("#tk_due").value;
+  if (due && due < today) return fail("Hạn xong đang ở ngày đã qua.");
+  const rec = {title, note:$("#tk_note").value.trim(), toKind, toId, farm:Number($("#tk_farm").value) || 0, due, urgent:$("#tk_urgent").checked,
+    status:"moi", createdBy:me, createdAt:Date.now(), updatedAt:Date.now(), updatedBy:me};
+  $("#tkSave").disabled = true;
+  try {
+    const r = await db.collection("giaoviec").add(rec);
+    tkLastShare = r.id;
+    msg.className = "formmsg ok"; msg.textContent = `Đã giao cho ${tkTarget(rec)}. Họ thấy ngay khi mở app.`;
+    $("#tk_title").value = ""; $("#tk_note").value = ""; $("#tk_due").value = ""; $("#tk_urgent").checked = false;
+    tkSentTab = "mo";
+  } catch(err){ fail(DEMO ? "Không lưu được: " + (err && err.message) : fbMsg(err)); }
+  finally { $("#tkSave").disabled = false; render(); }
+});
+$("#tkDeptForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const v = $("#tk_dept").value.trim().replace(/\s+/g, " "), m = $("#tkDeptMsg");
+  if (!v) return;
+  if (deptList().some(d => d.toLowerCase() === v.toLowerCase())){ m.className = "formmsg err"; m.textContent = "Đã có bộ phận này."; return; }
+  try { await db.doc("config/bophan").set({list:[...deptList(), v], updatedAt:Date.now(), updatedBy:me}); $("#tk_dept").value = ""; m.className = "formmsg ok"; m.textContent = `Đã thêm bộ phận ${v}.`; }
+  catch(err){ m.className = "formmsg err"; m.textContent = fbMsg(err); }
+});
+
 /* ---------- render ---------- */
 function render(){
   const s = scoped();
@@ -3345,6 +3574,8 @@ function render(){
   { const kn = khoAlerts(true).length; $("#khoBadge").hidden = !kn; $("#khoBadge").textContent = kn; }
   const due = dueCount();
   ["#bellBadge","#nhacBadge"].forEach(id => { $(id).hidden = !due; $(id).textContent = due; });
+  tkBadges(due);
+  if (screen==="viec") renderTasks();
 
   if (screen==="home"){
     const items = [...autoItems(2), ...visRems().filter(r=>!r.done && r.date && r.date<=addDays(today,2)).map(r=>({d:r.date, h:remHTML(r)}))]
@@ -3988,6 +4219,14 @@ function subscribeAll(){
     quyDocs = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(q => q && q.date && q.kind);
     render();
   });
+  if (DEMO || (curAcc && curAcc.tpl !== "doitac")) db.collection("giaoviec").onSnapshot(snap => {
+    tkOnSnap(snap.docs.map(x => ({id:x.id, ...x.data()})).filter(t => t && t.title));
+    render();
+  });
+  db.collection("config").onSnapshot(snap => {
+    const d = snap.docs.find(x => x.id === "bophan"); tkDepts = d && d.data() ? d.data().list : null;
+    if (screen === "viec" || screen === "taikhoan") render();
+  }, () => {});
   db.collection("farminfo").onSnapshot(snap => {
     farmInfo = Object.fromEntries(snap.docs.map(x => [x.id, x.data()]).filter(([, d]) => d));
     render();
