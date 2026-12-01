@@ -524,7 +524,7 @@ a{color:inherit}
           <button class="mi" type="button" data-go="phun"><span class="circ c-blue"><i data-lucide="spray-can"></i><span class="badge" id="phunBadge" hidden></span></span><span class="lbl">Lịch phun thuốc</span></button>
           <button class="mi" type="button" data-go="bon"><span class="circ c-orange"><i data-lucide="flask-round"></i></span><span class="lbl">Lịch bón phân</span></button>
           <button class="mi" type="button" data-go="trong"><span class="circ c-green"><i data-lucide="sprout"></i></span><span class="lbl">Lịch trồng cây</span></button>
-          <button class="mi" type="button" data-go="farms"><span class="circ c-amber"><i data-lucide="warehouse"></i></span><span class="lbl">Farm 1 · 2 · 3</span></button>
+          <button class="mi" type="button" data-go="farms"><span class="circ c-amber"><i data-lucide="warehouse"></i></span><span class="lbl">Theo farm</span></button>
           <button class="mi" type="button" data-go="cachly"><span class="circ c-red"><i data-lucide="shield-alert"></i><span class="badge" id="phiBadge" hidden></span></span><span class="lbl">Lô đang cách ly</span></button>
           <button class="mi" type="button" data-go="kho"><span class="circ c-green"><i data-lucide="warehouse"></i><span class="badge" id="khoBadge" hidden></span></span><span class="lbl">Kho vật tư</span></button>
           <button class="mi" type="button" data-go="sosanh"><span class="circ c-purple"><i data-lucide="chart-column"></i></span><span class="lbl">So sánh mùa vụ</span></button>
@@ -543,6 +543,9 @@ a{color:inherit}
           <button class="mi" type="button" data-go="kho" data-kscroll><span class="circ c-green"><i data-lucide="package-plus"></i></span><span class="lbl">Nhập kho</span></button>
           <button class="mi" type="button" data-go="nhac"><span class="circ c-red"><i data-lucide="bell-ring"></i><span class="badge" id="nhacBadge" hidden></span></span><span class="lbl">Nhắc việc</span></button>
           <button class="mi" type="button" data-go="viec"><span class="circ c-amber"><i data-lucide="clipboard-list"></i><span class="badge" id="viecBadge" hidden></span></span><span class="lbl" id="viecLbl">Giao việc</span></button>
+          <button class="mi" type="button" data-go="chamcong"><span class="circ c-green"><i data-lucide="calendar-check"></i></span><span class="lbl">Chấm công</span></button>
+          <button class="mi" type="button" data-go="luong"><span class="circ c-orange"><i data-lucide="hand-coins"></i></span><span class="lbl">Lương, tiền ăn</span></button>
+          <button class="mi" type="button" data-go="huongdan"><span class="circ c-purple"><i data-lucide="book-open"></i></span><span class="lbl">Hướng dẫn</span></button>
           <button class="mi" type="button" data-go="baove"><span class="circ c-grey"><i data-lucide="shield-check"></i></span><span class="lbl">Thùng rác & sao lưu</span></button>
           <button class="mi" type="button" data-go="taikhoan" id="tilePq"><span class="circ c-amber"><i data-lucide="users-round"></i></span><span class="lbl" id="tilePqLbl">Tài khoản & phân quyền</span></button>
         </div>
@@ -606,7 +609,7 @@ a{color:inherit}
       <div class="section"><h2>7 ngày tới</h2><ul class="days" id="wxDays"></ul></div>
       <div class="section"><h2>Ghi thời tiết thực tế <small>để kiểm chứng dự báo</small></h2>
         <form id="ttForm" class="remform" novalidate>
-          <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm</span><select id="tt_farm"><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option></select></label>
+          <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm</span><select id="tt_farm"><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option><option value="4">Farm 4</option></select></label>
           <label class="f"><span class="lt"><i data-lucide="calendar"></i>Ngày</span><input type="date" id="tt_date"></label>
           <label class="f"><span class="lt"><i data-lucide="sunrise"></i>Buổi</span><select id="tt_buoi"><option value="sang">Sáng (6h–12h)</option><option value="chieu">Chiều (12h–18h)</option><option value="toi">Tối / đêm</option></select></label>
           <label class="f"><span class="lt"><i data-lucide="cloud-rain"></i>Mưa</span><select id="tt_mua"><option value="khong">Không mưa</option><option value="nho">Mưa nhỏ, lất phất</option><option value="vua">Mưa vừa</option><option value="to">Mưa to</option></select></label>
@@ -661,7 +664,7 @@ a{color:inherit}
         </div>
         <div class="fields">
           <label class="f"><span class="lt"><i data-lucide="calendar"></i>Ngày</span><input type="date" id="f_date" required></label>
-          <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm</span><select id="f_farm"><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option></select></label>
+          <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm</span><select id="f_farm"><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option><option value="4">Farm 4</option></select></label>
           <label class="f"><span class="lt"><i data-lucide="grid-2x2"></i>Lô</span><input id="f_lot" list="lotList" placeholder="VD: Lô A2" autocomplete="off"><datalist id="lotList"></datalist></label>
           <label class="f"><span class="lt"><i data-lucide="calendar-range"></i>Mùa vụ</span><input id="f_season" list="seasonList" placeholder="VD: Vụ 2026" autocomplete="off"></label>
           <datalist id="seasonList"></datalist>
@@ -732,7 +735,7 @@ a{color:inherit}
         <form id="remForm" class="remform" novalidate>
           <label class="f wide"><span class="lt"><i data-lucide="bell-plus"></i>Nội dung</span><input id="r_title" placeholder="VD: Mua thêm thuốc, gọi thương lái"></label>
           <label class="f"><span class="lt"><i data-lucide="calendar"></i>Ngày</span><input type="date" id="r_date"></label>
-          <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm</span><select id="r_farm"><option value="0">Chung</option><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option></select></label>
+          <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm</span><select id="r_farm"><option value="0">Chung</option><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option><option value="4">Farm 4</option></select></label>
           <div class="wide"><button class="btn primary block" type="submit" id="remSave"><i data-lucide="bell-plus"></i>Thêm nhắc việc</button></div>
           <div id="remMsg" class="formmsg wide" role="status"></div>
         </form>
@@ -778,8 +781,8 @@ a{color:inherit}
           <button type="button" data-kkind="moi" aria-pressed="false"><span class="circ c-purple"><i data-lucide="plus"></i></span>Vật tư mới</button>
         </div>
         <div class="fields">
-          <label class="f" data-kfor="nhap chuyen xuat kiemke"><span class="lt"><i data-lucide="warehouse"></i><span id="k_kfarmLbl">Kho</span></span><select id="k_kfarm"><option value="1">Kho Farm 1</option><option value="2">Kho Farm 2</option><option value="3">Kho Farm 3</option></select></label>
-          <label class="f" data-kfor="chuyen"><span class="lt"><i data-lucide="arrow-right"></i>Chuyển đến</span><select id="k_to"><option value="2">Kho Farm 2</option><option value="3">Kho Farm 3</option><option value="1">Kho Farm 1</option></select></label>
+          <label class="f" data-kfor="nhap chuyen xuat kiemke"><span class="lt"><i data-lucide="warehouse"></i><span id="k_kfarmLbl">Kho</span></span><select id="k_kfarm"><option value="1">Kho Farm 1</option><option value="2">Kho Farm 2</option><option value="3">Kho Farm 3</option><option value="4">Kho Farm 4</option></select></label>
+          <label class="f" data-kfor="chuyen"><span class="lt"><i data-lucide="arrow-right"></i>Chuyển đến</span><select id="k_to"><option value="2">Kho Farm 2</option><option value="3">Kho Farm 3</option><option value="4">Kho Farm 4</option><option value="1">Kho Farm 1</option></select></label>
           <label class="f" data-kfor="nhap chuyen xuat kiemke"><span class="lt"><i data-lucide="package"></i>Vật tư</span><select id="k_item"></select></label>
           <label class="f" data-kfor="nhap chuyen xuat kiemke"><span class="lt"><i data-lucide="calendar"></i>Ngày</span><input type="date" id="k_date"></label>
           <label class="f" data-kfor="nhap chuyen xuat"><span class="lt"><i data-lucide="hash"></i>Số lượng <span id="k_unit1"></span></span><input type="number" inputmode="decimal" min="0" step="0.1" id="k_qty" placeholder="VD: 10"></label>
@@ -834,7 +837,7 @@ a{color:inherit}
       <div class="section"><h2>Bảng so sánh</h2><div class="tblwrap"><table class="mtable sstable" id="ssTable"></table></div>
         <ul class="hint sslist" id="ssNotes"></ul>
       </div>
-      <div class="section" id="fcBox" hidden><h2 id="fcTitle">So sánh 3 farm</h2><div class="tblwrap"><table class="mtable sstable" id="fcTable"></table></div></div>
+      <div class="section" id="fcBox" hidden><h2 id="fcTitle">So sánh các farm</h2><div class="tblwrap"><table class="mtable sstable" id="fcTable"></table></div></div>
     </div>
   </section>
 
@@ -871,7 +874,7 @@ a{color:inherit}
           <label class="f" data-qfor="thu chi chuyen"><span class="lt"><i data-lucide="wallet"></i><span id="q_accLbl">Vào tài khoản</span></span><select id="q_acc"></select></label>
           <label class="f" data-qfor="chuyen"><span class="lt"><i data-lucide="landmark"></i>Đến tài khoản</span><select id="q_acc2"></select></label>
           <label class="f" data-qfor="thu chi"><span class="lt"><i data-lucide="user-round"></i><span id="q_partyLbl">Người nộp</span></span><input id="q_party" list="partyList" autocomplete="off" placeholder="VD: Cty XK"><datalist id="partyList"></datalist></label>
-          <label class="f" data-qfor="thu chi" id="q_farmBox"><span class="lt"><i data-lucide="warehouse"></i>Tính cho farm</span><select id="q_farm"><option value="">Chọn farm</option><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option></select></label>
+          <label class="f" data-qfor="thu chi" id="q_farmBox"><span class="lt"><i data-lucide="warehouse"></i>Tính cho farm</span><select id="q_farm"><option value="">Chọn farm</option><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option><option value="4">Farm 4</option></select></label>
           <label class="f" data-qfor="thu chi" id="q_seasonBox"><span class="lt"><i data-lucide="calendar-range"></i>Mùa vụ</span><select id="q_season"></select></label>
           <label class="f" data-qfor="chi" id="q_yearsBox" hidden><span class="lt"><i data-lucide="hourglass"></i>Chia cho bao nhiêu vụ</span><input type="number" inputmode="numeric" min="1" max="30" step="1" id="q_years" placeholder="VD: 5"></label>
           <label class="f wide" data-qfor="thu chi chuyen"><span class="lt"><i data-lucide="message-square-text"></i>Ghi chú</span><input id="q_note" placeholder="VD: trả công phun tuần 47"></label>
@@ -993,7 +996,7 @@ a{color:inherit}
             <label class="f"><span class="lt"><i data-lucide="key-round"></i><span id="u_pinLbl">Mã PIN</span></span><input id="u_pin" inputmode="numeric" maxlength="6" placeholder="4–6 số"></label>
             <p class="hint wide" id="u_pwNote" hidden>Mật khẩu do người dùng tự đổi trong mục Tài khoản. Nếu họ quên mật khẩu: khóa tài khoản này rồi tạo tài khoản mới với tên đăng nhập khác.</p>
             <label class="f"><span class="lt"><i data-lucide="id-card"></i>Vai trò mẫu</span><select id="u_tpl"></select></label>
-            <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm phụ trách</span><select id="u_farm"><option value="0">Cả 3 farm</option><option value="1">Chỉ Farm 1</option><option value="2">Chỉ Farm 2</option><option value="3">Chỉ Farm 3</option></select></label>
+            <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm phụ trách</span><select id="u_farm"><option value="0">Tất cả farm</option><option value="1">Chỉ Farm 1</option><option value="2">Chỉ Farm 2</option><option value="3">Chỉ Farm 3</option><option value="4">Chỉ Farm 4</option></select></label>
             <label class="f"><span class="lt"><i data-lucide="users-round"></i>Bộ phận (nhận việc)</span><select id="u_bophan"></select></label>
             <label class="f checkline"><input type="checkbox" id="u_view"><span>Chỉ xem, không được nhập, sửa</span></label>
           </div>
@@ -1035,7 +1038,7 @@ a{color:inherit}
               <p class="hint" id="tkMediaHint" style="display:block;margin:0;font-weight:500">Tối đa 6 tệp. Ảnh tự thu nhỏ cho nhẹ. Video tối đa 3 phút; quay ở chất lượng thường (1080p hoặc 720p) cho tải lên nhanh.</p>
             </div>
             <label class="f wide"><span class="lt"><i data-lucide="users-round"></i>Giao cho</span><select id="tk_to"></select></label>
-            <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Ở farm</span><select id="tk_farm"><option value="0">Chung</option><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option></select></label>
+            <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Ở farm</span><select id="tk_farm"><option value="0">Chung</option><option value="1">Farm 1</option><option value="2">Farm 2</option><option value="3">Farm 3</option><option value="4">Farm 4</option></select></label>
             <label class="f"><span class="lt"><i data-lucide="calendar-clock"></i>Hạn xong</span><input type="date" id="tk_due"></label>
             <label class="f checkline wide"><input type="checkbox" id="tk_urgent"><span>Việc gấp</span></label>
           </div>
@@ -1101,6 +1104,203 @@ a{color:inherit}
     </style>
   </section>
 
+  <!-- CHAM CONG -->
+  <section class="screen" data-screen="chamcong" hidden>
+    <div class="sheet flat">
+      <div class="section"><h2>Chấm công <small id="ccSum"></small></h2>
+        <div class="filters" id="ccFarms"></div>
+        <div class="row" style="gap:8px;margin:8px 0;flex-wrap:nowrap">
+          <button type="button" class="btn sm ghost" data-ccday="-1" aria-label="Ngày trước"><i data-lucide="chevron-left"></i></button>
+          <input type="date" id="cc_date" style="flex:1;min-width:0">
+          <button type="button" class="btn sm ghost" data-ccday="1" aria-label="Ngày sau"><i data-lucide="chevron-right"></i></button>
+        </div>
+        <ul class="list" id="ccList"></ul>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button type="button" class="btn sm" id="ccAll"><i data-lucide="check-check"></i>Tất cả đi làm cả ngày</button>
+          <button type="button" class="btn primary" id="ccSave"><i data-lucide="save"></i>Lưu chấm công</button>
+        </div>
+        <label class="f" style="margin-top:10px"><span class="lt"><i data-lucide="text"></i>Ghi chú ngày (không bắt buộc)</span><input id="cc_note" maxlength="200" placeholder="VD: Chiều mưa, nghỉ sớm"></label>
+        <div id="ccMsg" class="formmsg" role="status"></div>
+      </div>
+      <div class="section"><h2>Công trong tháng <small id="ccMonthLbl"></small></h2>
+        <div class="tblwrap"><table class="mtable" id="ccMonth"></table></div>
+      </div>
+      <div class="section"><h2>Công nhân của farm</h2>
+        <form id="cnForm" class="fiform" novalidate style="margin-top:0">
+          <div class="fields">
+            <label class="f"><span class="lt"><i data-lucide="user-round"></i>Tên công nhân</span><input id="cn_name" maxlength="60" placeholder="VD: Chị Hoa"></label>
+            <label class="f"><span class="lt"><i data-lucide="phone"></i>Số điện thoại (không bắt buộc)</span><input id="cn_phone" inputmode="tel" maxlength="15"></label>
+          </div>
+          <div class="row" style="margin-top:10px"><button class="btn" type="submit"><i data-lucide="user-plus"></i>Thêm công nhân</button></div>
+          <div id="cnMsg" class="formmsg" role="status"></div>
+        </form>
+        <ul class="list" id="cnList" style="margin-top:10px"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- LUONG VA TIEN AN -->
+  <section class="screen" data-screen="luong" hidden>
+    <div class="sheet flat">
+      <div class="section"><h2>Lương và tiền ăn</h2>
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+          <label class="f" style="margin:0;flex:1;min-width:150px"><span class="lt"><i data-lucide="calendar"></i>Tháng</span><input type="month" id="lg_month"></label>
+        </div>
+        <div class="filters" id="lgFarms" style="margin-top:8px"></div>
+        <div id="lgCards" class="lgcards"></div>
+        <p class="hint" style="display:block;margin:6px 0 0">Lương tính theo ngày công: số công đã chấm × đơn giá một ngày. Tạm ứng, trả lương, tiền ăn đều ghi vào Sổ quỹ theo farm, nên Báo cáo lãi lỗ tự cộng vào chi phí nhân công và tiền ăn của đúng farm.</p>
+      </div>
+      <div class="section"><h2>Bảng lương <small id="lgTitle"></small></h2>
+        <div id="lgTables"></div>
+        <div id="lgMsg" class="formmsg" role="status"></div>
+      </div>
+      <div class="section"><h2>Tiền ăn công nhân</h2>
+        <form id="taForm" class="fiform" novalidate style="margin-top:0">
+          <div class="fields">
+            <label class="f"><span class="lt"><i data-lucide="warehouse"></i>Farm</span><select id="ta_farm"></select></label>
+            <label class="f"><span class="lt"><i data-lucide="calendar"></i>Ngày</span><input type="date" id="ta_date"></label>
+            <label class="f"><span class="lt"><i data-lucide="banknote"></i>Số tiền (đ)</span><input id="ta_amount" inputmode="numeric" placeholder="VD: 850000"></label>
+            <label class="f"><span class="lt"><i data-lucide="wallet"></i>Trả từ tài khoản</span><select id="ta_acc"></select></label>
+            <label class="f wide"><span class="lt"><i data-lucide="text"></i>Mua gì (không bắt buộc)</span><input id="ta_note" maxlength="200" placeholder="VD: Gạo 50kg, thịt, rau cho tuần"></label>
+          </div>
+          <div class="row" style="margin-top:10px"><button class="btn primary" type="submit"><i data-lucide="shopping-basket"></i>Ghi tiền ăn</button></div>
+          <div id="taMsg" class="formmsg" role="status"></div>
+        </form>
+        <ul class="list" id="taList" style="margin-top:10px"></ul>
+      </div>
+    </div>
+    <style>
+      .lgcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+      .lgcard{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--sheet);min-width:0}
+      .lgcard b{display:block;font-size:13px;color:var(--muted);font-weight:700}
+      .lgcard .v{font-size:18px;font-weight:800;margin-top:2px}
+      .lgcard small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+      .lgtbl td,.lgtbl th{white-space:nowrap}
+      .lgtbl td.num,.lgtbl th.num{text-align:right}
+      .lgtbl .due{font-weight:800}
+      .lgform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--sheet);margin:8px 0}
+      .lgform .wide{grid-column:1/-1}
+      .ccrow{display:flex;gap:4px;flex-wrap:wrap}
+      .ccrow button{border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--fg)}
+      .ccrow button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+      .ccrow button[data-v="0"][aria-pressed="true"]{background:var(--muted);border-color:var(--muted)}
+    </style>
+  </section>
+
+  <!-- HUONG DAN -->
+  <section class="screen" data-screen="huongdan" hidden>
+    <div class="sheet flat">
+      <div class="section"><h2>Hướng dẫn sử dụng</h2>
+        <p class="hint" style="display:block;margin:0 0 8px">Bấm vào từng mục để xem cách dùng. Chỉ hiện những tính năng tài khoản của bạn được dùng.</p>
+        <div class="helpwrap" id="helpList">
+          <details data-hf="*"><summary><i data-lucide="smartphone"></i>Cài app ra màn hình chính</summary>
+            <ol><li><b>iPhone:</b> mở app bằng Safari → nút Chia sẻ (ô vuông có mũi tên) → <b>Thêm vào MH chính</b>.</li>
+            <li><b>Android:</b> mở bằng Chrome → nút ⋮ → <b>Thêm vào màn hình chính</b> (hoặc Cài đặt ứng dụng).</li>
+            <li>Từ đó luôn mở app bằng biểu tượng ngoài màn hình chính. Thông báo đẩy trên iPhone chỉ chạy khi mở theo cách này.</li></ol></details>
+
+          <details data-hf="*"><summary><i data-lucide="log-in"></i>Đăng nhập, đổi mật khẩu</summary>
+            <ol><li>Mỗi người có tài khoản riêng do chủ farm cấp. Nhập tên đăng nhập và mật khẩu.</li>
+            <li>Đổi mật khẩu: <b>Tài khoản</b> → <b>Đổi mật khẩu</b>.</li>
+            <li>Quên mật khẩu: báo chủ farm. Chủ farm khóa tài khoản cũ và tạo tài khoản mới; nhật ký cũ không mất.</li></ol></details>
+
+          <details data-hf="phun bon trong"><summary><i data-lucide="spray-can"></i>Lịch phun thuốc, bón phân, trồng cây</summary>
+            <ol><li>Bấm <b>Nhập liệu</b> → chọn loại (Phun thuốc, Bón phân, Trồng cây).</li>
+            <li>Chọn farm, lô, ngày, tên thuốc hoặc phân, liều lượng. Thuốc có thời gian cách ly thì nhập số ngày cách ly.</li>
+            <li>Ngày trong tương lai sẽ thành <b>lịch</b>; đến ngày làm xong thì bấm <b>Đã làm</b>.</li>
+            <li>Thuốc, phân lấy trong kho sẽ tự trừ kho của đúng farm.</li>
+            <li>Mục <b>Lô đang cách ly</b> cho biết lô nào chưa được thu hái.</li></ol></details>
+
+          <details data-hf="xuat"><summary><i data-lucide="truck"></i>Xuất hàng (bán chanh)</summary>
+            <ol><li><b>Nhập liệu</b> → <b>Xuất hàng</b>: chọn farm, loại hàng (Âu, chợ…), số kg, giá, người mua.</li>
+            <li>Chọn cách thanh toán: đã thu tiền vào tài khoản nào, hay khách còn nợ. Số này tự vào Sổ quỹ và Công nợ.</li>
+            <li><b>Sửa hoặc xóa:</b> mở mục <b>Xuất hàng</b> ở Trang chủ, tìm dòng cần sửa → <b>Sửa</b> hoặc <b>Xóa</b>. Dòng xóa vào <b>Thùng rác</b>, khôi phục lại được. Muốn xóa hẳn: Trang chủ → <b>Thùng rác & sao lưu</b> → <b>Xóa vĩnh viễn</b> (chỉ chủ farm).</li></ol></details>
+
+          <details data-hf="kho"><summary><i data-lucide="warehouse"></i>Kho từng farm: nhập, chuyển, xuất, kiểm kê</summary>
+            <ol><li><b>Nhập kho:</b> khi mua thuốc, phân, dụng cụ. Ghi số lượng, giá, hạn dùng, trả tiền hay ghi nợ.</li>
+            <li><b>Chuyển kho:</b> ví dụ Farm 1 nhận hàng rồi chuyển 50 chai cho Farm 2. Farm 2 bấm <b>Đã nhận</b> thì kho Farm 2 mới cộng.</li>
+            <li><b>Xuất khác:</b> hàng hư, mất, cho mượn, không phải dùng để phun bón.</li>
+            <li><b>Kiểm kê:</b> đếm thực tế, nhập số đếm được; app tự chỉnh chênh lệch.</li>
+            <li>Thuốc, phân chuyển từ Farm 1 sang farm khác thì tính chi phí cho farm dùng nó.</li></ol></details>
+
+          <details data-hf="quy"><summary><i data-lucide="wallet"></i>Sổ quỹ, tiền mặt, công nợ</summary>
+            <ol><li><b>Sổ quỹ</b> ghi mọi khoản thu, chi, chuyển tiền giữa tài khoản (tiền mặt, ngân hàng).</li>
+            <li>Khoản chi phải chọn <b>farm chịu khoản đó</b>, vì mỗi farm tính lãi lỗ riêng.</li>
+            <li>Tiền đầu tư (trụ, giàn, tưới) chọn loại <b>Đầu tư</b> và số vụ chia khấu hao.</li>
+            <li>Công nợ: tự tính từ xuất hàng chưa thu và nhập kho chưa trả.</li></ol></details>
+
+          <details data-hf="chamcong"><summary><i data-lucide="calendar-check"></i>Chấm công</summary>
+            <ol><li>Trang chủ → <b>Chấm công</b>. Quản lý chỉ thấy farm mình.</li>
+            <li>Lần đầu: thêm công nhân ở mục <b>Công nhân của farm</b>.</li>
+            <li>Mỗi ngày chọn từng người: <b>Cả ngày</b>, <b>Nửa ngày</b> hoặc <b>Nghỉ</b> (hoặc bấm Tất cả đi làm cả ngày) → <b>Lưu chấm công</b>.</li>
+            <li>Chấm bù ngày trước: bấm mũi tên trái hoặc chọn ngày.</li>
+            <li>Người nghỉ việc: bấm <b>Cho nghỉ việc</b>, công cũ vẫn giữ để tính lương.</li></ol></details>
+
+          <details data-hf="luong"><summary><i data-lucide="hand-coins"></i>Lương và tiền ăn công nhân</summary>
+            <ol><li>Trang chủ → <b>Lương, tiền ăn</b>. Chọn tháng và farm.</li>
+            <li>Đặt <b>đơn giá một ngày công</b> cho từng người (bấm Đơn giá). Quản lý farm chấm công không thấy đơn giá.</li>
+            <li>Thành tiền = số công đã chấm × đơn giá. Ứng tiền giữa tháng: bấm <b>Tạm ứng</b>.</li>
+            <li>Cuối tháng bấm <b>Trả lương</b>: app điền sẵn số còn lại (đã trừ tạm ứng), thêm thưởng nếu có.</li>
+            <li><b>Tiền ăn:</b> mỗi lần đi chợ, mua gạo, thức ăn cho công nhân thì ghi số tiền và farm.</li>
+            <li>Tạm ứng, trả lương, tiền ăn tự vào Sổ quỹ và Báo cáo lãi lỗ của đúng farm. Lương chỉ tính vào chi phí khi đã trả.</li></ol></details>
+
+          <details data-hf="baocao sosanh tongquan"><summary><i data-lucide="chart-column"></i>Báo cáo lãi lỗ, so sánh mùa vụ</summary>
+            <ol><li><b>Báo cáo</b>: doanh thu trừ thuốc, phân, nhân công, tiền ăn, chi khác, khấu hao đầu tư = lợi nhuận, cho từng farm hoặc gộp.</li>
+            <li><b>So sánh mùa vụ</b>: sản lượng tấn/ha, kg/cây, chi phí, lợi nhuận giữa các vụ và các farm.</li>
+            <li>Nhập diện tích, số cây từng farm ở mục <b>Theo farm</b> để có số tấn/ha.</li></ol></details>
+
+          <details data-hf="thoitiet"><summary><i data-lucide="cloud-sun"></i>Thời tiết và giờ phun</summary>
+            <ol><li>Chọn farm ở trên cùng. Dự báo từng giờ từ 8 nguồn, kèm lời khuyên có nên phun không.</li>
+            <li>Chủ farm bấm <b>Sửa vị trí ghim</b> để ghim đúng vị trí từng farm (đứng ở vườn bấm Lấy vị trí đang đứng).</li>
+            <li>Ghi <b>thời tiết thực tế</b> (mưa, gió) để đối chiếu độ chính xác dự báo.</li></ol></details>
+
+          <details data-hf="nhac"><summary><i data-lucide="bell-ring"></i>Nhắc việc</summary>
+            <ol><li>Ghi việc cần nhớ kèm ngày. Đến ngày, chuông trên cùng hiện số đỏ.</li>
+            <li>Làm xong bấm dấu tích.</li></ol></details>
+
+          <details data-hf="viec"><summary><i data-lucide="clipboard-list"></i>Giao việc, báo tiến độ</summary>
+            <ol><li><b>Sếp giao:</b> Trang chủ → <b>Giao việc</b> → nhập việc, mô tả, ảnh, link video, chọn bộ phận hoặc người, hạn, việc gấp → <b>Giao việc</b>.</li>
+            <li><b>Người làm:</b> bấm <b>Nhận việc</b>. Đang làm thì bấm <b>Báo tiến độ</b> (đã làm bao nhiêu %, dự kiến xong lúc nào, tạm dừng vì sao). Xong bấm <b>Hoàn thành</b>.</li>
+            <li>Đang làm dở mà nhận việc gấp khác: app tự mở ô báo tiến độ việc dở để báo sếp lùi giờ.</li>
+            <li>Sếp xem mục <b>Ai đang làm gì</b>; chưa đạt thì bấm <b>Yêu cầu làm lại</b>.</li>
+            <li>Video nặng: quay 720p, đoạn ngắn, đăng Google Drive hoặc YouTube (không công khai) rồi dán link; hoặc gửi qua Zalo.</li></ol></details>
+
+          <details data-hf="viec"><summary><i data-lucide="bell"></i>Thông báo trên điện thoại</summary>
+            <ol><li>Vào <b>Giao việc</b> → ô <b>Thông báo trên điện thoại này</b> → <b>Bật thông báo</b> → <b>Cho phép</b> → <b>Gửi thử</b>.</li>
+            <li>iPhone cần iOS 16.4 trở lên và mở app từ màn hình chính. Android dùng Chrome.</li>
+            <li>Xiaomi, Oppo, Vivo: Cài đặt → Pin → Chrome → Không hạn chế, để thông báo không bị trễ.</li></ol></details>
+
+          <details data-hf="hoso"><summary><i data-lucide="file-check-2"></i>Hồ sơ phun cho đối tác</summary>
+            <ol><li>Mục <b>Hồ sơ phun</b> in nhật ký phun theo chuẩn GlobalG.A.P. để gửi đối tác nhập hàng.</li>
+            <li>Chọn farm, khoảng ngày → in hoặc lưu PDF.</li></ol></details>
+
+          <details data-hf="hoi"><summary><i data-lucide="bot"></i>Hỏi AI</summary>
+            <ol><li>Gõ câu hỏi tự nhiên, ví dụ: "Kho Farm 2 còn bao nhiêu Amino?", "Chiều nay phun được không?".</li>
+            <li>AI chỉ trả lời theo dữ liệu tài khoản bạn được xem. Số quan trọng nên xem lại trong app.</li></ol></details>
+
+          <details data-hf="admin"><summary><i data-lucide="users-round"></i>Tài khoản và phân quyền (chủ farm)</summary>
+            <ol><li><b>Tài khoản</b> → <b>Thêm tài khoản</b>: tên, tên đăng nhập, mật khẩu, vai trò, farm phụ trách, bộ phận.</li>
+            <li>Tick tính năng người đó được thấy. Quản lý farm thường cần: Lịch phun, Kho, Thời tiết, Chấm công.</li>
+            <li>Chỉ <b>chủ chính</b> (người tạo app) mới cấp hoặc sửa quyền Chủ farm.</li>
+            <li>Người nghỉ: bấm <b>Khóa</b>. Dữ liệu họ đã nhập vẫn giữ.</li></ol></details>
+
+          <details data-hf="admin"><summary><i data-lucide="shield-check"></i>Thùng rác, sao lưu, xóa dữ liệu thử</summary>
+            <ol><li>Dòng bị xóa nằm trong <b>Thùng rác</b>, khôi phục được. Chủ farm bấm <b>Xóa vĩnh viễn</b> để xóa hẳn.</li>
+            <li>Dữ liệu mẫu: bấm <b>Xóa mẫu</b> ở thanh thông báo trên Trang chủ.</li>
+            <li>Tải file sao lưu định kỳ ở mục <b>Thùng rác & sao lưu</b>.</li></ol></details>
+        </div>
+      </div>
+    </div>
+    <style>
+      .helpwrap{display:grid;gap:8px}
+      .helpwrap details{border:1px solid var(--line);border-radius:14px;background:var(--sheet);padding:0 12px}
+      .helpwrap summary{cursor:pointer;font-weight:700;padding:12px 0;display:flex;gap:8px;align-items:center;list-style:none}
+      .helpwrap summary::-webkit-details-marker{display:none}
+      .helpwrap summary svg{width:18px;height:18px;color:var(--green);flex:none}
+      .helpwrap details[open] summary{border-bottom:1px solid var(--line)}
+      .helpwrap ol{margin:10px 0 12px;padding-left:20px;display:grid;gap:6px;line-height:1.5}
+    </style>
+  </section>
+
 <!-- PHAN QUYEN -->
   <section class="screen" data-screen="phanquyen" hidden>
     <div class="sheet flat">
@@ -1122,6 +1322,7 @@ a{color:inherit}
 </div>
 
 <script>
+const FARM_IDS = [1, 2, 3, 4];
 (() => {
 const GRADES = [
   {k:"au", n:"Xuất Âu", c:"var(--purple)", s:"var(--purple-soft)", i:"plane"},
@@ -1157,7 +1358,7 @@ const visible = () => myFarm ? entries.filter(e => Number(e.farm) === myFarm) : 
 const visRems = () => myFarm ? reminders.filter(r => !Number(r.farm) || Number(r.farm) === myFarm) : reminders;
 const mine = x => !myFarm || Number(x.farm) === myFarm;
 function applyRole(){
-  myFarm = curAcc && [1,2,3].includes(Number(curAcc.farm)) ? Number(curAcc.farm) : null;
+  myFarm = curAcc && FARM_IDS.includes(Number(curAcc.farm)) ? Number(curAcc.farm) : null;
   if (myFarm) farm = String(myFarm);
   ["#f_farm","#r_farm"].forEach(id => { const s = $(id); if (myFarm){ s.value = String(myFarm); s.disabled = true; } else s.disabled = false; });
 }
@@ -1205,7 +1406,7 @@ function filtersHTML(withFarm=true){
   const list = seasonsList();
   if (season !== "all" && !list.includes(season)) season = "all";
   if (myFarm) return (withFarm ? `<span class="chip" aria-pressed="true">${ic("lock")}Farm ${myFarm} của bạn</span>` : "") + seasonSelect(list);
-  const farms = withFarm ? [["all","Tất cả"],["1","Farm 1"],["2","Farm 2"],["3","Farm 3"]].map(([v,l]) =>
+  const farms = withFarm ? [["all","Tất cả"], ...FARM_IDS.map(f => [String(f), "Farm " + f])].map(([v,l]) =>
     `<button type="button" class="chip" data-farm="${v}" aria-pressed="${farm===v}">${v==="all"?ic("layers"):ic("warehouse")}${l}</button>`).join("") : "";
   return farms + seasonSelect(list);
 }
@@ -1213,7 +1414,7 @@ const seasonSelect = list => `<select data-season aria-label="Mùa vụ"><option
 document.addEventListener("click", e => { const b = e.target.closest("[data-farm]"); if (!b || myFarm) return; farm = b.dataset.farm; saveUi(); render(); });
 document.addEventListener("change", e => { if (e.target.matches("[data-season]")) { season = e.target.value; saveUi(); render(); } });
 const scoped = () => entries.filter(e => (farm==="all" || String(e.farm)===farm) && (season==="all" || e.season===season));
-const scopeLabel = () => `${farm==="all"?"Cả 3 farm":"Farm "+farm} · ${season==="all"?"mọi mùa vụ":season}`;
+const scopeLabel = () => `${farm==="all"?"Tất cả farm":"Farm "+farm} · ${season==="all"?"mọi mùa vụ":season}`;
 
 /* ---------- items ---------- */
 function phiEnd(e){ return e.type==="phun" && Number(e.phi)>0 ? addDays(e.date, Number(e.phi)) : null; }
@@ -1352,7 +1553,7 @@ function pinOf(f){
 }
 function curLoc(){
   if (wxSel === "gps" && gpsLoc) return gpsLoc;
-  const f = ["1","2","3"].includes(wxSel) ? wxSel : (myFarm ? String(myFarm) : "1");
+  const f = FARM_IDS.map(String).includes(wxSel) ? wxSel : (myFarm ? String(myFarm) : "1");
   return pinOf(f);
 }
 const wKey = loc => `svcd-wcache-${loc.lat.toFixed(3)},${loc.lng.toFixed(3)}`;
@@ -1514,7 +1715,7 @@ function wHourDetail(B){
 document.addEventListener("click", e => { const b = e.target.closest("[data-whour]"); if (!b) return; wHourSel = b.dataset.whour; document.querySelectorAll("[data-whour]").forEach(x => x.setAttribute("aria-pressed", x === b)); wHourDetail(); });
 function renderWeather(){
   const loc = curLoc(), sel = wxSel === "gps" && gpsLoc ? "gps" : loc.key;
-  $("#wxLocs").innerHTML = ["1","2","3"].map(f => { const p = pinOf(f);
+  $("#wxLocs").innerHTML = FARM_IDS.map(String).map(f => { const p = pinOf(f);
       return `<button type="button" class="chip" data-wxloc="${f}" aria-pressed="${sel===f}">${ic(p.pinned?"map-pin":"map-pin-off")}${esc(p.name)}</button>`; }).join("")
     + `<button type="button" class="chip" data-wxloc="gps" aria-pressed="${sel==="gps"}">${ic("locate-fixed")}Vị trí của tôi</button>`;
   $("#windyLink").href = `https://www.windy.com/?${loc.lat.toFixed(3)},${loc.lng.toFixed(3)},11`;
@@ -1631,7 +1832,7 @@ const TT_BUOI = {sang:"Sáng", chieu:"Chiều", toi:"Tối"};
 const TT_GIO = {"0":"Lặng gió","2":"Gió nhẹ (cấp 2)","3":"Gió vừa (cấp 3)","4":"Gió khá mạnh (cấp 4)","5":"Gió mạnh (cấp 5)"};
 function renderActuals(){
   if (myFarm){ $("#tt_farm").value = String(myFarm); $("#tt_farm").disabled = true; }
-  else if (["1","2","3"].includes(wxSel) && document.activeElement !== $("#tt_farm")) $("#tt_farm").value = wxSel;
+  else if (FARM_IDS.map(String).includes(wxSel) && document.activeElement !== $("#tt_farm")) $("#tt_farm").value = wxSel;
   $("#ttForm").hidden = canWrite === false;
   const list = actuals.filter(a => !myFarm || Number(a.farm) === myFarm).sort((a,b) => b.date.localeCompare(a.date) || (b.createdAt||0)-(a.createdAt||0)).slice(0, 12);
   $("#ttList").innerHTML = list.length ? list.map(a => `<li class="item"><span class="tico ${a.mua==="khong"?"c-amber":"c-blue"}">${ic(a.mua==="khong"?"sun":"cloud-rain")}</span>
@@ -1663,7 +1864,7 @@ $("#ttForm").addEventListener("submit", async ev => {
 const UNITS = ["hộp","chai","gói","bao","kg","lít","ml","g","cái","chiếc","bộ","cuộn","mét"];
 const VKIND = {thuoc:"Thuốc BVTV", phan:"Phân bón", dungcu:"Công cụ, dụng cụ", may:"Máy móc", khac:"Khác"};
 const VICON = {thuoc:["spray-can","c-blue"], phan:["flask-round","c-orange"], dungcu:["shovel","c-amber"], may:["cog","c-purple"], khac:["package","c-grey"]};
-const FARMS = [1, 2, 3];
+const FARMS = FARM_IDS;
 let vattu = [], khoMoves = [], khoSel = null, khoKind = "nhap", khoFarm = "all";
 const itemOf = id => vattu.find(x => x.id === id);
 const qtyFmt = (n, u) => `${(Math.round((+n||0)*100)/100).toLocaleString("vi-VN")}${u?` ${u}`:""}`;
@@ -1774,7 +1975,7 @@ function renderKho(){
   if (myFarm) khoFarm = String(myFarm);
   const F = khoFarm === "all" ? null : +khoFarm;
   $("#khoFarms").innerHTML = myFarm ? `<span class="chip" aria-pressed="true">${ic("lock")}Kho Farm ${myFarm} của bạn</span>`
-    : [["all","Cả 3 kho","layers"], ...FARMS.map(f => [String(f), `Kho Farm ${f}`, "warehouse"])].map(([v, l, i]) => `<button type="button" class="chip" data-kfarmsel="${v}" aria-pressed="${khoFarm === v}">${ic(i)}${l}</button>`).join("");
+    : [["all","Tất cả kho","layers"], ...FARMS.map(f => [String(f), `Kho Farm ${f}`, "warehouse"])].map(([v, l, i]) => `<button type="button" class="chip" data-kfarmsel="${v}" aria-pressed="${khoFarm === v}">${ic(i)}${l}</button>`).join("");
   const alerts = khoAlerts().filter(a => a.i !== "truck");
   $("#khoWarnBox").hidden = !alerts.length;
   $("#khoWarn").innerHTML = alerts.map(a => `<li class="item"><span class="tico ${a.c}">${ic(a.i)}</span><div class="body"><div class="t">${esc(a.v.name)}${a.f && !F ? ` · Farm ${a.f}` : ""}</div><div class="d"><span>${esc(a.t)}</span></div></div></li>`).join("");
@@ -1978,7 +2179,7 @@ function renderSoSanh(){
   if (!ssSel) ssSel = all.slice(-2).map(s => s.k);
   ssSel = ssSel.filter(k => all.some(s => s.k === k));
   $("#ssFarms").innerHTML = myFarm ? `<span class="chip" aria-pressed="true">${ic("lock")}Farm ${myFarm} của bạn</span>`
-    : [["all","Cả 3 farm"],["1","Farm 1"],["2","Farm 2"],["3","Farm 3"]].map(([v, l]) => `<button type="button" class="chip" data-ssfarm="${v}" aria-pressed="${ssFarm===v}">${ic(v==="all"?"layers":"warehouse")}${l}</button>`).join("");
+    : [["all","Tất cả farm"], ...FARM_IDS.map(f => [String(f), "Farm " + f])].map(([v, l]) => `<button type="button" class="chip" data-ssfarm="${v}" aria-pressed="${ssFarm===v}">${ic(v==="all"?"layers":"warehouse")}${l}</button>`).join("");
   $("#ssSeasons").innerHTML = all.length ? all.map(s => `<button type="button" class="chip" data-ss="${esc(s.k)}" aria-pressed="${ssSel.includes(s.k)}">${ic(ssSel.includes(s.k)?"circle-check":"circle")}${esc(s.k || "Chưa ghi mùa vụ")}</button>`).join("")
     : `<span class="hint">Sổ chưa có ghi chép.</span>`;
   const noSeason = entries.filter(e => !e.season).length;
@@ -2118,7 +2319,7 @@ let qBookN = 15, accounts = [], quyDocs = [], seeMoney = false, partner = false,
 const ACCK = {tienmat:{n:"Tiền mặt", i:"wallet", c:"c-green"}, nganhang:{n:"Ngân hàng", i:"landmark", c:"c-blue"}, vi:{n:"Ví điện tử", i:"smartphone", c:"c-purple"}};
 const QCAT = {
   thu:[["thuno","Thu nợ khách"],["banle","Bán hàng ngoài sổ"],["khac","Thu khác"]],
-  chi:[["trano","Trả nợ nơi bán vật tư"],["nhancong","Nhân công"],["nhienlieu","Xăng dầu, điện nước"],["suachua","Sửa chữa, máy móc"],["vanchuyen","Vận chuyển"],["dautu","Đầu tư (trụ, giàn, tưới, cây giống, máy)"],["khac","Chi khác"]],
+  chi:[["trano","Trả nợ nơi bán vật tư"],["nhancong","Nhân công"],["tienan","Tiền ăn công nhân"],["nhienlieu","Xăng dầu, điện nước"],["suachua","Sửa chữa, máy móc"],["vanchuyen","Vận chuyển"],["dautu","Đầu tư (trụ, giàn, tưới, cây giống, máy)"],["khac","Chi khác"]],
 };
 const catName = (k, c) => (QCAT[k] || []).find(x => x[0] === c)?.[1] || (k === "thu" ? "Thu khác" : "Chi khác");
 const accOf = id => accounts.find(a => a.id === id);
@@ -2393,7 +2594,7 @@ function phiCheck(list){
 function renderDoiTac(){
   const seasons = seasonsList();
   if (dtSeason !== "all" && !seasons.includes(dtSeason)) dtSeason = "all";
-  $("#dtFilters").innerHTML = [["all","Cả 3 farm"],["1","Farm 1"],["2","Farm 2"],["3","Farm 3"]].map(([v, l]) => `<button type="button" class="chip" data-dtfarm="${v}" aria-pressed="${dtFarm === v}">${ic(v === "all" ? "layers" : "warehouse")}${l}</button>`).join("")
+  $("#dtFilters").innerHTML = [["all","Tất cả farm"], ...FARM_IDS.map(f => [String(f), "Farm " + f])].map(([v, l]) => `<button type="button" class="chip" data-dtfarm="${v}" aria-pressed="${dtFarm === v}">${ic(v === "all" ? "layers" : "warehouse")}${l}</button>`).join("")
     + `<select data-dtseason aria-label="Mùa vụ"><option value="all">Mọi mùa vụ</option>${seasons.map(s => `<option ${s === dtSeason ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`;
   const farmLbl = f => pins[f] && pins[f].name ? `Farm ${f} · ${pins[f].name}` : `Farm ${f}`;
   $("#dtScope").textContent = `${dtFarm === "all" ? "Farm 1, 2, 3" : farmLbl(dtFarm)} · ${dtSeason === "all" ? "mọi mùa vụ" : dtSeason} · in ngày ${vnDate(today)}`;
@@ -2548,7 +2749,7 @@ function renderFarmCompare(k){
   const box = $("#fcBox");
   box.hidden = !!myFarm || ssFarm !== "all" || !k;
   if (box.hidden) return;
-  $("#fcTitle").textContent = `So sánh 3 farm · ${k || "Chưa ghi mùa vụ"}`;
+  $("#fcTitle").textContent = `So sánh các farm · ${k || "Chưa ghi mùa vụ"}`;
   const rows = FARMS.map(f => ({f, st:seasonStats(k, f), z:farmSize(f, k)}));
   const best = Math.max(...rows.map(r => r.z && r.z.area && (r.st.pl.revenue || r.st.pl.cost) ? r.st.pl.profit / r.z.area : -Infinity));
   $("#fcTable").innerHTML = `<thead><tr><th>Farm</th><th class="num">Diện tích</th><th class="num">Sản lượng</th><th class="num">Tấn/ha</th><th class="num">Kg/cây</th><th class="num">Lợi nhuận</th><th class="num">Lợi nhuận/ha</th></tr></thead><tbody>`
@@ -2574,19 +2775,21 @@ const FEATS = [
   ["quy","Sổ quỹ, công nợ","wallet","Tiền mặt, tài khoản, công nợ"],
   ["hoso","Hồ sơ phun cho đối tác","file-check-2","Nhật ký phun để gửi đối tác"],
   ["giaoviec","Giao việc","clipboard-list","Giao việc cho bộ phận, người làm và theo dõi"],
+  ["chamcong","Chấm công","calendar-check","Chấm công hằng ngày cho công nhân farm mình, không thấy tiền lương"],
+  ["luong","Lương và tiền ăn","hand-coins","Đơn giá ngày công, bảng lương, tạm ứng, trả lương, tiền ăn theo farm"],
 ];
 const ALLF = FEATS.map(f => f[0]);
 const TPL = {
   chu:{n:"Chủ farm", perms:ALLF, view:false, i:"crown"},
   sep:{n:"Sếp", perms:ALLF, view:true, i:"eye"},
-  quanly:{n:"Quản lý farm", perms:["phun","kho","thoitiet"], view:false, i:"user-round"},
+  quanly:{n:"Quản lý farm", perms:["phun","kho","thoitiet","chamcong"], view:false, i:"user-round"},
   thukho:{n:"Thủ kho", perms:["kho","thoitiet"], view:false, i:"package"},
   nhanvien:{n:"Nhân viên (chỉ nhận việc)", perms:[], view:false, i:"hard-hat"},
   doitac:{n:"Đối tác nhập hàng", perms:["hoso"], view:true, i:"handshake"},
   tuychon:{n:"Tùy chỉnh", perms:null, view:null, i:"sliders-horizontal"},
 };
 /* which feature opens which screen; "admin" = owner only */
-const SCREEN_FEAT = {xuat:"xuat", phun:"phun", cachly:"phun", bon:"bon", trong:"trong", farms:"tongquan", kho:"kho", sosanh:"sosanh", baocao:"baocao", quy:"quy", doitac:"hoso", weather:"thoitiet", ai:"hoi", nhac:"nhac", baove:"admin", phanquyen:"admin", vaitro:"admin"};
+const SCREEN_FEAT = {chamcong:"chamcong", luong:"luong", xuat:"xuat", phun:"phun", cachly:"phun", bon:"bon", trong:"trong", farms:"tongquan", kho:"kho", sosanh:"sosanh", baocao:"baocao", quy:"quy", doitac:"hoso", weather:"thoitiet", ai:"hoi", nhac:"nhac", baove:"admin", phanquyen:"admin", vaitro:"admin"};
 let accList = [], curAcc = null, viewAs = null, accEdit = null;
 /* main owner = whoever created the project. Other "Chủ farm" accounts are co-owners: they manage staff
    but cannot change, lock or demote any owner, nor make new owners. The server rules enforce the same. */
@@ -2620,7 +2823,7 @@ async function pinHash(user, pin){
 }
 const userKey = s => String(s || "").trim().toLowerCase();
 const tplName = a => (TPL[a.tpl] || TPL.tuychon).n;
-const farmLbl = a => Number(a.farm) ? `Farm ${a.farm}` : "Cả 3 farm";
+const farmLbl = a => Number(a.farm) ? `Farm ${a.farm}` : "Tất cả farm";
 
 /* hide every tile, tab and section the account may not use */
 function applyPerms(){
@@ -2733,7 +2936,7 @@ function accHint(){
   const t = $("#u_tpl").value, f = Number($("#u_farm").value), h = $("#u_hint");
   h.textContent = t === "chu" ? "Chủ farm thấy mọi thứ, tạo tài khoản và cấp quyền cho người khác."
     : t === "quanly" && !f ? "Quản lý farm nên chọn một farm phụ trách để chỉ thấy kho, lịch phun của farm đó."
-    : f ? `Chỉ thấy dữ liệu và kho của Farm ${f}.` : "Thấy dữ liệu cả 3 farm trong các tính năng được tick.";
+    : f ? `Chỉ thấy dữ liệu và kho của Farm ${f}.` : "Thấy dữ liệu tất cả farm trong các tính năng được tick.";
 }
 function openAccForm(id){
   accEdit = id || "new";
@@ -2890,10 +3093,10 @@ document.addEventListener("click", async e => {
    every cost belongs to one farm; costs saved before farms were required count only in the all-farms view and are flagged.
    farms with the same owner (Chủ sở hữu, set per farm) can be viewed together; goods moved between farms of one owner create no debt.
    an investment logged with "N vụ" counts 1/N in its own season and each of the next N−1 seasons. */
-const PLCOST = [["phun","Thuốc BVTV","spray-can"],["bon","Phân bón","flask-round"],["nhancong","Nhân công","users-round"],["nhienlieu","Xăng dầu, điện nước","fuel"],
+const PLCOST = [["phun","Thuốc BVTV","spray-can"],["bon","Phân bón","flask-round"],["nhancong","Nhân công","users-round"],["tienan","Tiền ăn công nhân","utensils"],["nhienlieu","Xăng dầu, điện nước","fuel"],
   ["suachua","Sửa chữa, máy móc","wrench"],["vanchuyen","Vận chuyển","truck"],["dungcu","Dụng cụ, máy mua qua kho","shovel"],["khac","Chi khác","receipt-text"],["khauhao","Khấu hao đầu tư","landmark"]];
 let plSeason = "", plFarm = "all";
-const DEFAULT_OWNER = {1:"Cổ đông Farm 1", 2:"Sếp", 3:"Sếp"};
+const DEFAULT_OWNER = {1:"Cổ đông Farm 1", 2:"Sếp", 3:"Sếp", 4:"Sếp"};
 const ownerOf = f => (farmInfo[String(f)] && farmInfo[String(f)].owner) || DEFAULT_OWNER[f] || `Farm ${f}`;
 const ownerGroups = () => { const m = {}; FARMS.forEach(f => (m[ownerOf(f)] ||= []).push(f)); return Object.entries(m).map(([owner, farms]) => ({owner, farms})); };
 /* "all" | "1" | "o:<owner>" → list of farms, or null for every farm */
@@ -2953,11 +3156,11 @@ function renderBaoCao(){
   if (!ks.includes(plSeason)) plSeason = ks[ks.length - 1] || "";
   $("#plFilters").innerHTML = `<select data-plseason aria-label="Mùa vụ">${ks.slice().reverse().map(k => `<option ${k === plSeason ? "selected" : ""}>${esc(k)}</option>`).join("") || `<option value="">Chưa có mùa vụ</option>`}</select>`
     + (myFarm ? `<span class="chip" aria-pressed="true">${ic("lock")}Farm ${myFarm}</span>`
-      : [["all","Cả 3 farm","layers"], ...FARMS.map(f => [String(f), `Farm ${f}`, "warehouse"]), ...ownerGroups().filter(g => g.farms.length > 1).map(g => [`o:${g.owner}`, `Gộp ${g.owner}: Farm ${g.farms.join(" + ")}`, "user-round"])]
+      : [["all","Tất cả farm","layers"], ...FARMS.map(f => [String(f), `Farm ${f}`, "warehouse"]), ...ownerGroups().filter(g => g.farms.length > 1).map(g => [`o:${g.owner}`, `Gộp ${g.owner}: Farm ${g.farms.join(" + ")}`, "user-round"])]
         .map(([v, l, i]) => `<button type="button" class="chip" data-plfarm="${esc(v)}" aria-pressed="${plFarm === v}">${ic(i)}${esc(l)}</button>`).join(""));
   if (myFarm) plFarm = String(myFarm);
   const Fs = plFarms(plFarm), F = Fs && Fs.length === 1 ? Fs[0] : null;
-  const scopeLbl = !Fs ? "Cả 3 farm" : Fs.length === 1 ? `${farmName(Fs[0])} · ${ownerOf(Fs[0])}` : `${ownerOf(Fs[0])}: Farm ${Fs.join(" + ")}`;
+  const scopeLbl = !Fs ? "Tất cả farm" : Fs.length === 1 ? `${farmName(Fs[0])} · ${ownerOf(Fs[0])}` : `${ownerOf(Fs[0])}: Farm ${Fs.join(" + ")}`;
   $("#plScope").textContent = `${plSeason || "Chưa có mùa vụ"} · ${scopeLbl} · lập ngày ${vnDate(today)}`;
   if (!plSeason){ $("#plCards").innerHTML = ""; $("#plTable").innerHTML = ""; $("#plBars").innerHTML = `<p class="hint">Chưa có ghi chép nào có mùa vụ.</p>`; $("#plNotes").innerHTML = ""; $("#plInv").innerHTML = ""; $("#plPay").innerHTML = ""; icons(); return; }
   const p = plOf(plSeason, Fs), kg = p.t.total;
@@ -3004,7 +3207,7 @@ function renderBaoCao(){
   const notes = [];
   if (p.unpricedSale) notes.push(`${p.unpricedSale} lần xuất hàng chưa ghi giá, chưa tính vào doanh thu.`);
   if (p.unpricedUse) notes.push(`${p.unpricedUse} lần phun, bón chưa chọn "Lấy từ kho" hoặc thuốc, phân chưa có giá nhập, chưa tính tiền.`);
-  if (p.untagged) notes.push(Fs ? `${p.untagged} khoản chi (${vnd(p.untaggedAmt)}) ghi trước khi bắt buộc chọn farm nên không tính vào báo cáo này, chỉ tính khi xem Cả 3 farm. Vào Sổ quỹ, xóa phiếu đó và ghi lại có chọn farm.` : `${p.untagged} khoản chi (${vnd(p.untaggedAmt)}) chưa chọn farm. Báo cáo cả 3 farm có tính, nhưng báo cáo từng farm thì không.`);
+  if (p.untagged) notes.push(Fs ? `${p.untagged} khoản chi (${vnd(p.untaggedAmt)}) ghi trước khi bắt buộc chọn farm nên không tính vào báo cáo này, chỉ tính khi xem Tất cả farm. Vào Sổ quỹ, xóa phiếu đó và ghi lại có chọn farm.` : `${p.untagged} khoản chi (${vnd(p.untaggedAmt)}) chưa chọn farm. Báo cáo tất cả farm có tính, nhưng báo cáo từng farm thì không.`);
   notes.push(`Tiền thuốc, phân tính theo lượng thực dùng và giá nhập trung bình, không theo số tiền mua. Nhân công và các khoản khác lấy từ phiếu chi trong Sổ quỹ.`);
   $("#plNotes").innerHTML = notes.map(n => `<li>${esc(n)}</li>`).join("");
   renderTransfers(Fs);
@@ -3073,7 +3276,8 @@ function renderFarmPL(Fs){
     ["Doanh thu", c => vnd(c.p.revenue)],
     ["Thuốc, phân", c => vnd(c.p.c.phun + c.p.c.bon)],
     ["Nhân công", c => vnd(c.p.c.nhancong)],
-    ["Chi khác", c => vnd(c.p.cost - c.p.c.phun - c.p.c.bon - c.p.c.nhancong - c.p.c.khauhao)],
+    ["Tiền ăn công nhân", c => vnd(c.p.c.tienan || 0)],
+    ["Chi khác", c => vnd(c.p.cost - c.p.c.phun - c.p.c.bon - c.p.c.nhancong - (c.p.c.tienan || 0) - c.p.c.khauhao)],
     ["Khấu hao đầu tư", c => vnd(c.p.c.khauhao)],
     ["Lợi nhuận", c => `<b class="${c.p.profit >= 0 ? "up" : "down"}">${vndS(c.p.profit)}</b>`, c => c.p.profit],
     ["Lợi nhuận mỗi ha", c => c.z && c.z.area ? vndS(c.p.profit / c.z.area) : "—", c => c.z && c.z.area ? c.p.profit / c.z.area : null],
@@ -3240,7 +3444,7 @@ function aiTools(S){
   if (aiMoney() && (can("baocao") || can("sosanh"))) T.push({name:"lai_lo", description:"Báo cáo lãi lỗ một mùa vụ: doanh thu, từng khoản chi phí, lợi nhuận, năng suất, theo farm.", parameters:S.object({properties:{mua_vu:S.string({description:"Tên mùa vụ, bỏ trống là vụ mới nhất"}), farm:S.integer({description:"Farm 1, 2, 3; bỏ trống là cả 3"})}, optionalProperties:["mua_vu","farm"]})});
   return T;
 }
-const aiFarm = f => { const n = Number(f) || 0; if (myFarm) return myFarm; return [1,2,3].includes(n) ? n : 0; };
+const aiFarm = f => { const n = Number(f) || 0; if (myFarm) return myFarm; return FARM_IDS.includes(n) ? n : 0; };
 const kw = (e, k) => !k || nkey([e.product, e.lot, e.buyer, e.variety, e.note, e.target, e.season, gName(e.grade), e.ai, e.worker].filter(Boolean).join(" ")).includes(nkey(k));
 const AI_RUN = {
   tim_ghi_chep(a){
@@ -3268,7 +3472,7 @@ const AI_RUN = {
     return {so_lo:L.length, lo:L};
   },
   ton_kho(a){
-    const farms = myFarm ? [myFarm] : a.farm && [1,2,3].includes(+a.farm) ? [+a.farm] : FARMS;
+    const farms = myFarm ? [myFarm] : a.farm && FARM_IDS.includes(+a.farm) ? [+a.farm] : FARMS;
     const items = vattu.filter(v => kw({product:v.name, ai:v.ai}, a.tu_khoa)).map(v => {
       const r = {ten:v.name, don_vi:v.unit, loai:VKIND[v.kind] || "", ton:Object.fromEntries(farms.map(f => [`Farm ${f}`, stockOf(v.id, f)]))};
       if (farms.length > 1) r.tong = stockOf(v.id);
@@ -3291,7 +3495,7 @@ const AI_RUN = {
     return {so_dong:all.length, dong:all.slice(0, 150)};
   },
   async thoi_tiet(a){
-    const f = [1,2,3].includes(+a.farm) ? String(+a.farm) : (myFarm ? String(myFarm) : null);
+    const f = FARM_IDS.includes(+a.farm) ? String(+a.farm) : (myFarm ? String(myFarm) : null);
     const loc = f ? pinOf(f) : curLoc(), D = await wDataFor(loc);
     if (!D) return {loi:"Không tải được dự báo thời tiết (mất mạng hoặc nguồn dự báo lỗi). Thử lại sau."};
     const B = wBuild(D), sp = wSprayToday(B);
@@ -3331,9 +3535,9 @@ const AI_RUN = {
   },
 };
 function aiSystem(){
-  const who = curAcc ? `${curAcc.name} (${tplName(curAcc)}${myFarm ? `, chỉ được xem Farm ${myFarm}` : ", xem cả 3 farm"})` : "";
+  const who = curAcc ? `${curAcc.name} (${tplName(curAcc)}${myFarm ? `, chỉ được xem Farm ${myFarm}` : ", xem tất cả farm"})` : "";
   const wd = ["Chủ nhật","Thứ hai","Thứ ba","Thứ tư","Thứ năm","Thứ sáu","Thứ bảy"][new Date(today + "T00:00:00").getDay()];
-  return `Bạn là trợ lý của app Măng Đỏ FarmStay, sổ nhật ký 3 farm chanh dây Dược Vương ở Măng Đen (Kon Tum). Hôm nay là ${wd}, ${vnD(today)}. Người hỏi: ${who}.
+  return `Bạn là trợ lý của app Măng Đỏ FarmStay, sổ nhật ký các farm chanh dây Dược Vương ở Măng Đen (Kon Tum). Hôm nay là ${wd}, ${vnD(today)}. Người hỏi: ${who}.
 Quy tắc:
 - Mọi con số về vườn (phun, bón, xuất hàng, kho, tiền, thời tiết) phải lấy từ công cụ. Không đoán, không bịa. Công cụ không có dữ liệu thì nói rõ là sổ chưa ghi.
 - Công cụ trả về "loi" thì nói ngắn gọn đúng nội dung lỗi đó, không tự đoán nguyên nhân kỹ thuật.
@@ -4006,6 +4210,209 @@ document.addEventListener("click", async e => {
     toast("Máy chủ thông báo đã sẵn sàng. Mỗi người mở app và bấm Bật thông báo.");
   }
 });
+/* ---------- chấm công, bảng lương theo ngày công, tiền ăn công nhân (theo từng farm) ----------
+   congnhan/{id}: tên, farm (quản lý farm thêm được, không có tiền)
+   dongia/{id}:   đơn giá một ngày công (chỉ người có quyền "luong" đọc được)
+   chamcong/{farm}_{ngày}: marks {id: 1 | 0.5}; không có trong marks = nghỉ
+   Tạm ứng, trả lương (cat nhancong) và tiền ăn (cat tienan) ghi vào Sổ quỹ có farm, nên Báo cáo lãi lỗ tự tính. */
+let workers = [], rates = {}, ccDocs = [], ccFarm = null, ccDate = today, ccMarks = null, ccDirty = false;
+let lgMonth = today.slice(0, 7), lgFarm = "all", lgOpen = null;
+TITLES.chamcong = "Chấm công"; TITLES.luong = "Lương và tiền ăn";
+const cnOfFarm = f => workers.filter(w => Number(w.farm) === Number(f));
+const ccId = (f, d) => `${f}_${d}`;
+const ccDoc = (f, d) => ccDocs.find(c => c.id === ccId(f, d));
+const myFarms = () => myFarm ? [myFarm] : FARM_IDS;
+const moneyN = s => Number(String(s || "").replace(/[^\d]/g, "")) || 0;
+const accOptions = (sel) => accounts.map(a => `<option value="${esc(a.id)}"${a.id === sel ? " selected" : ""}>${esc(a.name)}</option>`).join("");
+const daysOf = (id, f, ym) => ccDocs.filter(c => Number(c.farm) === Number(f) && String(c.date).startsWith(ym)).reduce((s, c) => s + (Number((c.marks || {})[id]) || 0), 0);
+const fmtDays = n => (Math.round(n * 2) / 2).toLocaleString("vi-VN");
+
+/* ---- chấm công ---- */
+function ccEnsure(){
+  if (!ccFarm || !myFarms().includes(ccFarm)) ccFarm = myFarms()[0];
+  if (ccMarks === null){
+    const d = ccDoc(ccFarm, ccDate);
+    ccMarks = d ? {...(d.marks || {})} : {};
+    $("#cc_note").value = d ? d.note || "" : "";
+    ccDirty = false;
+  }
+}
+function renderChamCong(){
+  ccEnsure();
+  $("#ccFarms").innerHTML = myFarm ? `<span class="chip" aria-pressed="true">${ic("lock")}Farm ${myFarm} của bạn</span>`
+    : FARM_IDS.map(f => `<button type="button" class="chip" data-ccfarm="${f}" aria-pressed="${ccFarm === f}">${ic("warehouse")}Farm ${f}</button>`).join("");
+  $("#cc_date").value = ccDate; $("#cc_date").max = today;
+  const list = cnOfFarm(ccFarm).filter(w => w.active !== false).sort((a, b) => a.name.localeCompare(b.name, "vi"));
+  const saved = ccDoc(ccFarm, ccDate);
+  const total = list.reduce((s, w) => s + (Number(ccMarks[w.id]) || 0), 0);
+  $("#ccSum").textContent = `· ${fmtDays(total)} công${saved ? (ccDirty ? " · chưa lưu thay đổi" : " · đã lưu") : " · chưa chấm"}`;
+  $("#ccList").innerHTML = list.length ? list.map(w => {
+    const v = Number(ccMarks[w.id]) || 0;
+    return `<li class="item"><span class="tico ${v ? "c-green" : "c-orange"}">${ic(v ? "user-check" : "user-x")}</span><div class="body"><div class="t">${esc(w.name)}</div>
+      <div class="ccrow" style="margin-top:6px">${[[1, "Cả ngày"], [0.5, "Nửa ngày"], [0, "Nghỉ"]].map(([x, l]) => `<button type="button" data-ccmark="${w.id}" data-v="${x}" aria-pressed="${v === x}">${l}</button>`).join("")}</div></div></li>`;
+  }).join("") : `<li class="none">${ic("users-round")}Farm ${ccFarm} chưa có công nhân. Thêm ở mục Công nhân của farm bên dưới.</li>`;
+  $("#ccSave").disabled = $("#ccAll").disabled = !list.length || !canWrite;
+  // month table: days only, no money
+  const ym = ccDate.slice(0, 7), dim = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
+  $("#ccMonthLbl").textContent = `· tháng ${ym.slice(5, 7)}/${ym.slice(0, 4)}, Farm ${ccFarm}`;
+  const all = cnOfFarm(ccFarm).filter(w => w.active !== false || daysOf(w.id, ccFarm, ym));
+  const daysDone = ccDocs.filter(c => Number(c.farm) === ccFarm && String(c.date).startsWith(ym)).length;
+  $("#ccMonth").innerHTML = all.length ? `<thead><tr><th>Công nhân</th><th class="num">Số công</th></tr></thead><tbody>${all.map(w => `<tr><td>${esc(w.name)}</td><td class="num">${fmtDays(daysOf(w.id, ccFarm, ym))}</td></tr>`).join("")}
+    <tr><td><b>Tổng</b> <small class="hint">${daysDone}/${dim} ngày đã chấm</small></td><td class="num"><b>${fmtDays(all.reduce((s, w) => s + daysOf(w.id, ccFarm, ym), 0))}</b></td></tr></tbody>` : `<tbody><tr><td>Chưa có công nào.</td></tr></tbody>`;
+  $("#cnList").innerHTML = cnOfFarm(ccFarm).sort((a, b) => (a.active === false) - (b.active === false) || a.name.localeCompare(b.name, "vi")).map(w => `<li class="item"><span class="tico ${w.active === false ? "c-orange" : "c-blue"}">${ic("hard-hat")}</span><div class="body">
+    <div class="t">${esc(w.name)}${w.active === false ? " · đã nghỉ việc" : ""}</div><div class="d">${w.phone ? `<span>${ic("phone")}${esc(w.phone)}</span>` : ""}<span>${ic("warehouse")}Farm ${w.farm}</span></div></div>
+    ${canWrite ? `<button type="button" class="btn sm ghost" data-cnactive="${w.id}">${w.active === false ? "Đi làm lại" : "Cho nghỉ việc"}</button>` : ""}</li>`).join("") || `<li class="none">${ic("users-round")}Chưa có công nhân.</li>`;
+}
+async function ccSave(){
+  const msg = $("#ccMsg");
+  const marks = Object.fromEntries(Object.entries(ccMarks).filter(([, v]) => v > 0));
+  try {
+    await db.doc("chamcong/" + ccId(ccFarm, ccDate)).set({farm:ccFarm, date:ccDate, marks, note:$("#cc_note").value.trim(), by:me, at:Date.now()});
+    ccDirty = false; msg.className = "formmsg ok"; msg.textContent = `Đã lưu chấm công Farm ${ccFarm} ngày ${vnDate(ccDate)}.`;
+  } catch(err){ msg.className = "formmsg err"; msg.textContent = DEMO ? String(err.message || err) : fbMsg(err); }
+  render();
+}
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-ccfarm]"); if (f){ ccFarm = +f.dataset.ccfarm; ccMarks = null; return render(); }
+  const d = e.target.closest("[data-ccday]");
+  if (d){ const x = new Date(ccDate + "T12:00:00"); x.setDate(x.getDate() + Number(d.dataset.ccday)); const n = iso(x); if (n <= today){ ccDate = n; ccMarks = null; } return render(); }
+  const m = e.target.closest("[data-ccmark]"); if (m){ ccMarks[m.dataset.ccmark] = Number(m.dataset.v); ccDirty = true; return render(); }
+  const a = e.target.closest("[data-cnactive]");
+  if (a){ const w = workers.find(x => x.id === a.dataset.cnactive); if (w) db.doc("congnhan/" + w.id).update({active:w.active === false, updatedAt:Date.now(), updatedBy:me}).catch(err => toast(fbMsg(err), true)); return; }
+});
+$("#cc_date").addEventListener("change", e => { const v = e.target.value; if (v && v <= today){ ccDate = v; ccMarks = null; render(); } });
+$("#ccAll").addEventListener("click", () => { cnOfFarm(ccFarm).filter(w => w.active !== false).forEach(w => ccMarks[w.id] = 1); ccDirty = true; render(); });
+$("#ccSave").addEventListener("click", ccSave);
+$("#cnForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const msg = $("#cnMsg"), name = $("#cn_name").value.trim().replace(/\s+/g, " ");
+  if (!name){ msg.className = "formmsg err"; msg.textContent = "Nhập tên công nhân."; return; }
+  if (cnOfFarm(ccFarm).some(w => w.name.toLowerCase() === name.toLowerCase())){ msg.className = "formmsg err"; msg.textContent = `Farm ${ccFarm} đã có ${name}. Thêm chữ phân biệt, ví dụ ${name} (lớn).`; return; }
+  try {
+    await db.collection("congnhan").add({name, phone:$("#cn_phone").value.trim(), farm:ccFarm, active:true, createdAt:Date.now(), createdBy:me});
+    $("#cn_name").value = ""; $("#cn_phone").value = ""; msg.className = "formmsg ok"; msg.textContent = `Đã thêm ${name} vào Farm ${ccFarm}.${can("luong") ? " Nhớ đặt đơn giá ngày công ở mục Lương và tiền ăn." : ""}`;
+  } catch(err){ msg.className = "formmsg err"; msg.textContent = DEMO ? String(err.message || err) : fbMsg(err); }
+});
+
+/* ---- bảng lương ---- */
+function payrollOf(f, ym){
+  return cnOfFarm(f).map(w => {
+    const days = daysOf(w.id, f, ym), rate = Number((rates[w.id] || {}).rate) || 0;
+    const mine = quyDocs.filter(q => q.kind === "chi" && q.cn === w.id && Number(q.farm) === Number(f));
+    const adv = mine.filter(q => q.luong === "tamung" && String(q.date).startsWith(ym)).reduce((s, q) => s + (+q.amount || 0), 0);
+    const pays = mine.filter(q => q.luong === "tra" && q.ky === ym);
+    const paid = pays.reduce((s, q) => s + (+q.amount || 0), 0), bonus = pays.reduce((s, q) => s + (+q.bonus || 0), 0);
+    const gross = days * rate + bonus;
+    return {w, days, rate, adv, paid, bonus, gross, due:gross - adv - paid, pays};
+  }).filter(r => r.w.active !== false || r.days || r.adv || r.paid);
+}
+const foodOf = (f, ym) => quyDocs.filter(q => q.kind === "chi" && q.cat === "tienan" && Number(q.farm) === Number(f) && String(q.date).startsWith(ym));
+function renderLuong(){
+  if (!lgMonth) lgMonth = today.slice(0, 7);
+  $("#lg_month").value = lgMonth; $("#lg_month").max = today.slice(0, 7);
+  const farms = myFarm ? [myFarm] : lgFarm === "all" ? FARM_IDS : [Number(lgFarm)];
+  $("#lgFarms").innerHTML = myFarm ? `<span class="chip" aria-pressed="true">${ic("lock")}Farm ${myFarm}</span>`
+    : [["all", "Tất cả farm"], ...FARM_IDS.map(f => [String(f), "Farm " + f])].map(([v, l]) => `<button type="button" class="chip" data-lgfarm="${v}" aria-pressed="${lgFarm === v}">${ic(v === "all" ? "layers" : "warehouse")}${l}</button>`).join("");
+  const ml = `${lgMonth.slice(5, 7)}/${lgMonth.slice(0, 4)}`;
+  $("#lgTitle").textContent = `· tháng ${ml}`;
+  const P = Object.fromEntries(farms.map(f => [f, payrollOf(f, lgMonth)]));
+  const sum = (f, k) => P[f].reduce((s, r) => s + r[k], 0), food = f => foodOf(f, lgMonth).reduce((s, q) => s + (+q.amount || 0), 0);
+  $("#lgCards").innerHTML = farms.map(f => `<div class="lgcard"><b>${ic("warehouse")}Farm ${f}</b><div class="v">${vnd(sum(f, "gross") + food(f))}</div>
+    <small>Lương ${vnd(sum(f, "gross"))} · ${fmtDays(sum(f, "days"))} công</small><small>Tiền ăn ${vnd(food(f))}</small><small>${sum(f, "due") > 0 ? `Còn phải trả ${vnd(sum(f, "due"))}` : "Đã trả đủ lương"}</small></div>`).join("");
+  const rows = f => P[f].map(r => {
+    const open = lgOpen && lgOpen.id === r.w.id && lgOpen.f === f;
+    const form = !open ? "" : lgOpen.kind === "rate"
+      ? `<tr><td colspan="7"><div class="lgform"><label class="f wide"><span class="lt">${ic("banknote")}Đơn giá một ngày công của ${esc(r.w.name)} (đ)</span><input id="lg_rate" inputmode="numeric" value="${r.rate || ""}" placeholder="VD: 300000"></label>
+          <div class="row wide" style="gap:8px"><button type="button" class="btn sm primary" data-lg="saverate" data-id="${r.w.id}" data-f="${f}">${ic("save")}Lưu đơn giá</button><button type="button" class="btn sm ghost" data-lg="close">Thôi</button></div></div></td></tr>`
+      : `<tr><td colspan="7"><div class="lgform">
+          <label class="f"><span class="lt">${ic("banknote")}${lgOpen.kind === "tamung" ? "Số tiền tạm ứng" : "Số tiền trả"} (đ)</span><input id="lg_amt" inputmode="numeric" value="${lgOpen.kind === "tra" && r.due > 0 ? r.due : ""}"></label>
+          ${lgOpen.kind === "tra" ? `<label class="f"><span class="lt">${ic("gift")}Thưởng, phụ cấp (đ)</span><input id="lg_bonus" inputmode="numeric" placeholder="0"></label>` : ""}
+          <label class="f"><span class="lt">${ic("wallet")}Trả từ tài khoản</span><select id="lg_acc">${accOptions((accounts[0] || {}).id)}</select></label>
+          <label class="f"><span class="lt">${ic("calendar")}Ngày</span><input type="date" id="lg_date" value="${today}" max="${today}"></label>
+          <div class="row wide" style="gap:8px"><button type="button" class="btn sm primary" data-lg="${lgOpen.kind === "tamung" ? "savetamung" : "savetra"}" data-id="${r.w.id}" data-f="${f}">${ic("check")}${lgOpen.kind === "tamung" ? "Ghi tạm ứng" : "Ghi đã trả lương"}</button><button type="button" class="btn sm ghost" data-lg="close">Thôi</button></div></div></td></tr>`;
+    return `<tr><td>${esc(r.w.name)}${r.w.active === false ? " <small class=\"hint\">(đã nghỉ)</small>" : ""}</td><td class="num">${fmtDays(r.days)}</td>
+      <td class="num">${r.rate ? vnd(r.rate) : `<button type="button" class="linkbtn" data-lg="rate" data-id="${r.w.id}" data-f="${f}">Đặt đơn giá</button>`}</td>
+      <td class="num">${vnd(r.gross)}</td><td class="num">${r.adv ? vnd(r.adv) : "–"}</td><td class="num">${r.paid ? vnd(r.paid) : "–"}</td>
+      <td class="num due" style="color:${r.due > 0 ? "var(--red, #c0392b)" : "var(--green)"}">${r.due > 0 ? vnd(r.due) : r.due < 0 ? "Trả dư " + vnd(-r.due) : "Đủ"}</td></tr>
+      ${canWrite && !open ? `<tr><td colspan="7" style="padding-top:0"><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm ghost" data-lg="rate" data-id="${r.w.id}" data-f="${f}">${ic("pencil")}Đơn giá</button><button type="button" class="btn sm ghost" data-lg="tamung" data-id="${r.w.id}" data-f="${f}">${ic("hand-coins")}Tạm ứng</button>${r.due > 0 ? `<button type="button" class="btn sm" data-lg="tra" data-id="${r.w.id}" data-f="${f}">${ic("banknote")}Trả lương</button>` : ""}</div></td></tr>` : ""}${form}`;
+  }).join("");
+  $("#lgTables").innerHTML = farms.map(f => `<h3 class="sub2" style="margin:12px 0 6px">Farm ${f}</h3>${P[f].length ? `<div class="tblwrap"><table class="mtable lgtbl">
+    <thead><tr><th>Công nhân</th><th class="num">Công</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th class="num">Tạm ứng</th><th class="num">Đã trả</th><th class="num">Còn lại</th></tr></thead>
+    <tbody>${rows(f)}<tr><td><b>Tổng</b></td><td class="num"><b>${fmtDays(sum(f, "days"))}</b></td><td></td><td class="num"><b>${vnd(sum(f, "gross"))}</b></td><td class="num">${vnd(sum(f, "adv"))}</td><td class="num">${vnd(sum(f, "paid"))}</td><td class="num due">${vnd(Math.max(0, sum(f, "due")))}</td></tr></tbody></table></div>`
+    : `<p class="hint" style="display:block">Farm ${f} chưa có công nhân hoặc chưa chấm công tháng này.</p>`}`).join("");
+  // food
+  const sel = $("#ta_farm"), keep = sel.value;
+  sel.innerHTML = myFarms().map(f => `<option value="${f}">Farm ${f}</option>`).join(""); if (keep) sel.value = keep;
+  if (!$("#ta_date").value) $("#ta_date").value = today;
+  $("#ta_date").max = today;
+  const ka = $("#ta_acc").value; $("#ta_acc").innerHTML = accOptions(ka || (accounts[0] || {}).id);
+  const foods = farms.flatMap(f => foodOf(f, lgMonth)).sort((a, b) => String(b.date).localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+  $("#taList").innerHTML = foods.length ? foods.map(q => `<li class="item"><span class="tico c-orange">${ic("shopping-basket")}</span><div class="body"><div class="t">${vnd(+q.amount)} · Farm ${q.farm}</div>
+    <div class="d"><span>${ic("calendar")}${vnDate(q.date)}</span><span>${ic("wallet")}${esc(accName(q.acc))}</span>${q.note ? `<span>${esc(q.note)}</span>` : ""}</div></div></li>`).join("")
+    : `<li class="none">${ic("shopping-basket")}Chưa ghi tiền ăn tháng ${ml}.</li>`;
+  $("#taForm").hidden = !canWrite;
+}
+async function lgQuy(rec){
+  if (!accOf(rec.acc)) throw new Error("Chọn tài khoản trả tiền. Chưa có thì tạo ở Sổ quỹ.");
+  await db.collection("quy").add({kind:"chi", ...rec, season:seasonOfDate(rec.date), createdAt:Date.now(), createdBy:me});
+}
+document.addEventListener("click", async e => {
+  const lf = e.target.closest("[data-lgfarm]"); if (lf){ lgFarm = lf.dataset.lgfarm; lgOpen = null; return render(); }
+  const b = e.target.closest("[data-lg]"); if (!b) return;
+  const a = b.dataset.lg, msg = $("#lgMsg"), f = Number(b.dataset.f), w = workers.find(x => x.id === b.dataset.id);
+  const fail = t => { msg.className = "formmsg err"; msg.textContent = t; };
+  if (a === "close"){ lgOpen = null; return render(); }
+  if (["rate", "tamung", "tra"].includes(a)){ lgOpen = {id:b.dataset.id, f, kind:a}; msg.textContent = ""; return render(); }
+  if (!w) return;
+  try {
+    if (a === "saverate"){
+      const rate = moneyN($("#lg_rate").value);
+      if (!(rate >= 10000 && rate <= 5000000)) return fail("Đơn giá một ngày nằm trong khoảng 10.000đ đến 5.000.000đ.");
+      await db.doc("dongia/" + w.id).set({rate, farm:w.farm, updatedAt:Date.now(), updatedBy:me});
+      msg.className = "formmsg ok"; msg.textContent = `Đơn giá ${w.name}: ${vndFull(rate)} một ngày.`;
+    }
+    if (a === "savetamung" || a === "savetra"){
+      const amount = moneyN($("#lg_amt").value), bonus = a === "savetra" ? moneyN(($("#lg_bonus") || {}).value) : 0, date = $("#lg_date").value, acc = $("#lg_acc").value;
+      if (!date || date > today) return fail("Chọn ngày, không chọn ngày tới.");
+      if (a === "savetamung"){
+        if (!(amount > 0)) return fail("Nhập số tiền tạm ứng.");
+        await lgQuy({cat:"nhancong", luong:"tamung", cn:w.id, farm:f, amount, acc, date, note:`Tạm ứng ${w.name}`});
+        msg.className = "formmsg ok"; msg.textContent = `Đã ghi tạm ứng ${vndFull(amount)} cho ${w.name}.`;
+      } else {
+        const r = payrollOf(f, lgMonth).find(x => x.w.id === w.id);
+        const pay = amount + bonus;
+        if (!(pay > 0)) return fail("Nhập số tiền trả.");
+        await lgQuy({cat:"nhancong", luong:"tra", cn:w.id, ky:lgMonth, farm:f, amount:pay, bonus, days:r ? r.days : 0, rate:r ? r.rate : 0, acc, date, note:`Lương tháng ${lgMonth.slice(5, 7)}/${lgMonth.slice(0, 4)} ${w.name}`});
+        msg.className = "formmsg ok"; msg.textContent = `Đã ghi trả ${vndFull(pay)} cho ${w.name}${bonus ? ` (gồm thưởng ${vndFull(bonus)})` : ""}.`;
+      }
+    }
+    lgOpen = null;
+  } catch(err){ return fail(DEMO ? String(err.message || err) : fbMsg(err) || String(err.message)); }
+  render();
+});
+$("#lg_month").addEventListener("change", e => { if (e.target.value){ lgMonth = e.target.value; lgOpen = null; render(); } });
+$("#taForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const msg = $("#taMsg"), fail = t => { msg.className = "formmsg err"; msg.textContent = t; };
+  const farm = Number($("#ta_farm").value), date = $("#ta_date").value, amount = moneyN($("#ta_amount").value), acc = $("#ta_acc").value;
+  if (!FARM_IDS.includes(farm)) return fail("Chọn farm.");
+  if (!date || date > today) return fail("Chọn ngày, không chọn ngày tới.");
+  if (!(amount > 0)) return fail("Nhập số tiền.");
+  try {
+    await lgQuy({cat:"tienan", farm, amount, acc, date, note:$("#ta_note").value.trim() || "Tiền ăn công nhân"});
+    $("#ta_amount").value = ""; $("#ta_note").value = ""; msg.className = "formmsg ok"; msg.textContent = `Đã ghi ${vndFull(amount)} tiền ăn Farm ${farm}.`;
+    if (date.slice(0, 7) !== lgMonth){ lgMonth = date.slice(0, 7); }
+  } catch(err){ fail(DEMO ? String(err.message || err) : fbMsg(err) || String(err.message)); }
+  render();
+});
+/* ---------- hướng dẫn: chỉ hiện mục người này dùng được ---------- */
+TITLES.huongdan = "Hướng dẫn";
+function renderHelp(){
+  document.querySelectorAll("#helpList details[data-hf]").forEach(d => {
+    const keys = d.dataset.hf.split(" ");
+    d.hidden = !keys.some(k => k === "*" || (k === "viec" ? canTasks() : k === "admin" ? can("admin") : can(k)));
+  });
+}
 /* ---------- render ---------- */
 function render(){
   const s = scoped();
@@ -4017,6 +4424,9 @@ function render(){
   ["#bellBadge","#nhacBadge"].forEach(id => { $(id).hidden = !due; $(id).textContent = due; });
   tkBadges(due);
   if (screen==="viec"){ renderTasks(); renderPushBox(); }
+  if (screen==="chamcong") renderChamCong();
+  if (screen==="luong") renderLuong();
+  if (screen==="huongdan") renderHelp();
   if (screen==="taikhoan"){ renderPushAdmin(); if (!pushHealth && !DEMO && can("admin")) pushCheck(); }
 
   if (screen==="home"){
@@ -4087,7 +4497,7 @@ function render(){
   if (screen==="farms"){
     $("#farmsFilters").innerHTML = filtersHTML(false);
     const sx = entries.filter(e=>e.type==="xuat" && (season==="all"||e.season===season));
-    $("#farms").innerHTML = ["1","2","3"].filter(f => !myFarm || Number(f)===myFarm).map(f => {
+    $("#farms").innerHTML = FARM_IDS.map(String).filter(f => !myFarm || Number(f)===myFarm).map(f => {
       const t = gradeTotals(sx.filter(e=>String(e.farm)===f));
       const phun = entries.filter(e=>e.type==="phun" && String(e.farm)===f && e.date<=today).sort((a,b)=>b.date.localeCompare(a.date))[0];
       return `<div class="farm"><div class="fh"><span class="tico c-amber">${ic("warehouse")}</span><b>Farm ${f}</b></div>
@@ -4241,7 +4651,7 @@ async function restoreBackup(id){
 }
 
 /* ---------- farm assignments (only the owner can change them) ---------- */
-const ROLE_OPTS = [[1,"Farm 1"],[2,"Farm 2"],[3,"Farm 3"]];
+const ROLE_OPTS = [[1,"Farm 1"],[2,"Farm 2"],[3,"Farm 3"],[4,"Farm 4"]];
 function renderPq(){
   if (!isOwner){ $("#pqList").innerHTML = `<li class="none">${ic("lock")}Chỉ chủ farm phân quyền được.</li>`; $("#pqResults").innerHTML = ""; return; }
   const rows = Object.entries(assignments).sort((a,b)=>Number(a[1].farm)-Number(b[1].farm));
@@ -4249,7 +4659,7 @@ function renderPq(){
     <div class="body"><div class="t" data-name="${esc(uid)}"></div>
       <div class="row"><span class="acts">${ROLE_OPTS.map(([v,l])=>`<button type="button" class="btn sm ${Number(a.farm)===v?"primary":"ghost"}" data-act="pq-set" data-id="${esc(uid)}" data-farm="${v}">${l}</button>`).join("")}
       <button type="button" class="btn sm ghost danger" data-act="pq-del" data-id="${esc(uid)}">${ic("user-x")}Bỏ</button></span></div></div></li>`).join("")
-    : `<li class="none">${ic("users-round")}Chưa gán ai. Người chưa gán farm sẽ thấy cả 3 farm.</li>`;
+    : `<li class="none">${ic("users-round")}Chưa gán ai. Người chưa gán farm sẽ thấy tất cả farm.</li>`;
   $("#pqList").querySelectorAll("[data-name]").forEach(el => { const id = el.dataset.name; el.textContent = id===me ? "Bạn" : (names[id] || "Thành viên"); });
 }
 let pqTimer = null;
@@ -4414,7 +4824,7 @@ function quickAnswer(raw){
   const q = norm(raw), R = askRange(q);
   const fm = q.match(/farm\s*([123])/) || q.match(/\bf([123])\b/);
   const F = fm ? +fm[1] : (myFarm || null);
-  const where = F ? `Farm ${F}` : "cả 3 farm", when = R ? R.t : "";
+  const where = F ? `Farm ${F}` : "tất cả farm", when = R ? R.t : "";
   const pool = visible().filter(e => !F || Number(e.farm) === F);
   if (/cach ly|thu hai duoc|hai duoc chua/.test(q)){
     const L = inPhi().filter(e => !F || Number(e.farm) === F);
@@ -4435,7 +4845,7 @@ function quickAnswer(raw){
     return [due.length ? "Lịch vườn chưa xác nhận làm:\n" + due.map(lineOf).join("\n") : "", rem.length ? "Nhắc việc riêng:\n" + rem.map(r => `• ${r.date?vnShort(r.date):"--"} · ${r.title}${Number(r.farm)?` · Farm ${r.farm}`:""}`).join("\n") : ""].filter(Boolean).join("\n\n");
   }
   if (/ti le|ty le|phan tram|%/.test(q)){
-    const farms = F ? [F] : [1,2,3];
+    const farms = F ? [F] : FARM_IDS;
     return `Tỉ lệ hàng xuất Âu${when?` ${when}`:""}:\n` + farms.map(f => {
       const t = gradeTotals(visible().filter(e => Number(e.farm) === f && inRange(e.date, R)));
       return `• Farm ${f}: ${t.total ? Math.round(t.by.au/t.total*100) : 0}% (${fmt(t.by.au)}/${fmt(t.total)} kg)`;
@@ -4543,14 +4953,14 @@ function readLink(){
   if (!curAcc) return;
   let h; try { h = new URLSearchParams(location.hash.slice(1)); } catch(e){ return; }
   let got = false;
-  ["1","2","3"].forEach(k => {
+  FARM_IDS.map(String).forEach(k => {
     const v = h.get("f"+k); if (!v || !isOwner) return;
     const [la, ln, ...nm] = v.split(","); const lat = +la, lng = +ln;
     if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180){
       db.doc("ghimvitri/"+k).set({name:nm.join(",").trim() || `Farm ${k}`, lat, lng, at:Date.now(), by:me}); got = true;
     }
   });
-  const c = h.get("chon"); if (["1","2","3"].includes(c)){ wxSel = c; lsSet("svcd-wx", c); }
+  const c = h.get("chon"); if (FARM_IDS.map(String).includes(c)){ wxSel = c; lsSet("svcd-wx", c); }
   if (got || c){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} setTimeout(() => go("weather"), 0); }
 }
 window.addEventListener("hashchange", readLink);
@@ -4658,7 +5068,12 @@ function subscribeAll(){
     render();
   });
   /* money: only for accounts allowed to see it (the server refuses the others) */
-  if (DEMO || can("quy") || can("baocao") || can("sosanh")) db.collection("quy").onSnapshot(snap => {
+  if (DEMO || can("chamcong") || can("luong")){
+    db.collection("congnhan").onSnapshot(snap => { workers = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(w => w && w.name); render(); });
+    db.collection("chamcong").onSnapshot(snap => { ccDocs = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(c => c && c.date); if (!ccDirty) ccMarks = null; render(); });
+  }
+  if (DEMO || can("luong")) db.collection("dongia").onSnapshot(snap => { rates = Object.fromEntries(snap.docs.map(x => [x.id, x.data()])); render(); });
+  if (DEMO || can("quy") || can("baocao") || can("sosanh") || can("luong")) db.collection("quy").onSnapshot(snap => {
     quyDocs = snap.docs.map(x => ({id:x.id, ...x.data()})).filter(q => q && q.date && q.kind);
     render();
   });

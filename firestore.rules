@@ -87,6 +87,22 @@ service cloud.firestore {
         && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
       allow delete: if owner() || (perm('giaoviec') && resource.data.by == request.auth.uid);
     }
+    // công nhân và chấm công: quản lý farm ("chamcong") làm cho farm mình, không thấy tiền
+    match /congnhan/{id} {
+      allow read: if perm('chamcong') || perm('luong');
+      allow create, update: if (perm('luong') || (writer() && perm('chamcong'))) && farmOk(request.resource.data.farm);
+      allow delete: if owner();
+    }
+    match /chamcong/{id} {
+      allow read: if perm('chamcong') || perm('luong');
+      allow create, update: if (perm('luong') || (writer() && perm('chamcong'))) && farmOk(request.resource.data.farm)
+        && id == string(request.resource.data.farm) + '_' + request.resource.data.date;
+      allow delete: if owner();
+    }
+    // đơn giá ngày công: chỉ người có quyền lương
+    match /dongia/{id} {
+      allow read, write: if perm('luong');
+    }
     match /nhacviec/{id} {
       allow read: if active();
       allow create, update: if writer();
@@ -108,8 +124,11 @@ service cloud.firestore {
 
     // money
     match /quy/{id} {
-      allow read: if moneyRead();
-      allow create, update: if owner() || (writer() && perm('quy'));
+      allow read: if moneyRead() || perm('luong');
+      // người giữ "Lương và tiền ăn" chỉ ghi được khoản chi nhân công, tiền ăn của farm mình
+      allow create, update: if owner() || (writer() && perm('quy'))
+        || (writer() && perm('luong') && request.resource.data.kind == 'chi'
+            && request.resource.data.cat in ['nhancong', 'tienan'] && farmOk(request.resource.data.farm));
       allow delete: if owner();
     }
     match /taikhoan/{id} {
