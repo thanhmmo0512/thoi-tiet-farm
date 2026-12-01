@@ -1,5 +1,5 @@
 /* Sổ Vườn: open offline. Pages: network first, fall back to the saved copy. Weather data is never cached here. */
-const CACHE = "so-vuon-v21";
+const CACHE = "so-vuon-v22";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png", "./icon-maskable-512.png", "./logo-duoc-vuong.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
@@ -18,5 +18,23 @@ self.addEventListener("fetch", e => {
   e.respondWith(caches.match(req).then(hit => {
     const net = fetch(req).then(r => { if (r.ok || r.type === "opaque") { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); } return r; }).catch(() => hit);
     return hit || net;
+  }));
+});
+
+/* thông báo đẩy từ máy chủ Cloudflare: hiện lên màn hình kể cả khi app đang tắt */
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch(x){ d = {body:e.data ? e.data.text() : ""}; }
+  e.waitUntil(self.registration.showNotification(d.title || "Măng Đỏ FarmStay", {
+    body:d.body || "", tag:d.tag || undefined, renotify:!!d.tag, icon:"icon-192.png", badge:"icon-192.png",
+    data:{url:d.url || "./#viec"}, vibrate:[200, 100, 200]}));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "./#viec";
+  e.waitUntil(self.clients.matchAll({type:"window", includeUncontrolled:true}).then(list => {
+    const c = list.find(x => x.url.startsWith(self.registration.scope));
+    if (c){ c.postMessage({go:"viec"}); return c.focus(); }
+    return self.clients.openWindow(url);
   }));
 });

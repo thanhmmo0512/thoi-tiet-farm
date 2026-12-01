@@ -73,6 +73,13 @@ service cloud.firestore {
                   && request.resource.data.log[request.resource.data.log.size() - 1].by == request.auth.uid)));
       allow delete: if owner() || (perm('giaoviec') && resource.data.createdBy == request.auth.uid);
     }
+    // thiết bị nhận thông báo đẩy: mỗi người chỉ ghi đăng ký của chính mình; người đang hoạt động đọc được
+    // để máy chủ thông báo (chạy bằng phiên đăng nhập của người gửi) biết gửi tới đâu
+    match /thietbi/{id} {
+      allow read: if active();
+      allow create, update: if active() && request.resource.data.uid == request.auth.uid && id.matches(request.auth.uid + '_.*');
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || owner());
+    }
     match /nhacviec/{id} {
       allow read: if active();
       allow create, update: if writer();

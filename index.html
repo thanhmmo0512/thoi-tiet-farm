@@ -981,6 +981,7 @@ a{color:inherit}
           <div id="pwMsg" class="formmsg" role="status"></div>
         </form>
       </div>
+      <div class="section" id="pushAdmin" hidden></div>
       <div class="section" id="accAdmin" hidden><h2>Tài khoản và quyền <small id="accCount"></small></h2>
         <ul class="list" id="accList"></ul>
         <button type="button" class="btn primary block" id="accNew" style="margin-top:12px"><i data-lucide="user-plus"></i>Thêm tài khoản</button>
@@ -1017,6 +1018,7 @@ a{color:inherit}
     <!-- GIAO VIEC -->
   <section class="screen" data-screen="viec" hidden>
     <div class="sheet flat">
+      <div class="section" id="pushBox" hidden></div>
       <div class="section"><h2>Việc của tôi <small id="tkMyCount"></small></h2>
         <div class="filters" id="tkMyTabs"></div>
         <ul class="list" id="tkMine"></ul>
@@ -3553,8 +3555,8 @@ function renderTasks(){
   if (can("admin")) $("#tkDepts").innerHTML = deptList().map(d => `<span class="chip">${esc(d)} <small class="hint" style="margin:0">${tkPeople().filter(a => a.bophan === d).length} người</small><button type="button" class="linkbtn" data-tkdeldept="${esc(d)}" aria-label="Bỏ bộ phận ${esc(d)}">${ic("x")}</button></span>`).join("");
   if (screen === "viec") tkMarkSeen();
 }
-async function tkUpdate(id, d){
-  try { await db.doc("giaoviec/" + id).update({...d, updatedAt:Date.now(), updatedBy:me}); tkOpen = null; }
+async function tkUpdate(id, d, ev){
+  try { await db.doc("giaoviec/" + id).update({...d, updatedAt:Date.now(), updatedBy:me}); tkOpen = null; if (ev) pushSend(id, ev); }
   catch(err){ toast("Không lưu được: " + (DEMO ? (err && err.message) : fbMsg(err)), true); }
   render();
 }
@@ -3577,7 +3579,7 @@ document.addEventListener("click", async e => {
     if (t.status !== "moi") return toast("Việc này đã có người nhận.", true);
     /* took on something urgent while other jobs are half done: offer to tell the boss about those right away */
     const other = tasks.filter(x => x.id !== t.id && tkMine(x) && ["nhan", "lamlai"].includes(x.status) && x.acceptedBy === tkMe()).sort((a, b) => (b.acceptedAt || 0) - (a.acceptedAt || 0))[0];
-    await tkUpdate(t.id, {status:"nhan", acceptedBy:me, acceptedAt:Date.now()});
+    await tkUpdate(t.id, {status:"nhan", acceptedBy:me, acceptedAt:Date.now()}, "nhan");
     if (other){ tkMyTab = "can"; tkOpen = {id:other.id, kind:"tiendo", why:"t:" + t.id, pause:!!t.urgent}; render(); toast(`Bạn còn việc "${other.title}" đang làm dở. Báo sếp tiến độ và giờ xong mới nhé.`); setTimeout(() => { const f = document.querySelector(".tkprogform"); if (f) f.scrollIntoView({behavior:"smooth", block:"center"}); }, 50); }
     return;
   }
@@ -3590,13 +3592,13 @@ document.addEventListener("click", async e => {
     if (paused && !note) return toast("Ghi lý do tạm dừng để sếp biết.", true);
     if (!paused && pct === (t.progress ?? -1) && eta === (t.eta || "") && !note) return toast("Chưa có gì mới để báo.", true);
     const entry = {at:Date.now(), by:me, pct, eta, paused, note, ...(ref ? {ref:ref.id} : {})};
-    return tkUpdate(t.id, {progress:pct, eta, paused, pauseNote:paused ? note : "", log:[...(t.log || []), entry]});
+    return tkUpdate(t.id, {progress:pct, eta, paused, pauseNote:paused ? note : "", log:[...(t.log || []), entry]}, "tiendo");
   }
   if (act === "xemmoc"){ tkExpand.has(t.id) ? tkExpand.delete(t.id) : tkExpand.add(t.id); return render(); }
   if (act === "moxong"){ tkOpen = {id:t.id, kind:"xong"}; render(); const i = $("#tkDoneNote"); if (i) i.focus(); return; }
-  if (act === "xong") return tkUpdate(t.id, {status:"xong", doneBy:me, doneAt:Date.now(), doneNote:($("#tkDoneNote") || {}).value ? $("#tkDoneNote").value.trim() : ""});
+  if (act === "xong") return tkUpdate(t.id, {status:"xong", doneBy:me, doneAt:Date.now(), doneNote:($("#tkDoneNote") || {}).value ? $("#tkDoneNote").value.trim() : ""}, "xong");
   if (act === "molamlai"){ tkOpen = {id:t.id, kind:"lamlai"}; render(); const i = $("#tkRedoNote"); if (i) i.focus(); return; }
-  if (act === "lamlai") return tkUpdate(t.id, {status:"lamlai", redoNote:(($("#tkRedoNote") || {}).value || "").trim(), redoAt:Date.now()});
+  if (act === "lamlai") return tkUpdate(t.id, {status:"lamlai", redoNote:(($("#tkRedoNote") || {}).value || "").trim(), redoAt:Date.now()}, "lamlai");
   if (act === "huy") return tkUpdate(t.id, {status:"huy"});
   if (act === "moxoa"){ tkOpen = {id:t.id, kind:"xoa"}; return render(); }
   if (act === "xoa"){ try { await db.doc("giaoviec/" + t.id).delete(); tkOpen = null; tkDelFiles(t.media); } catch(err){ toast(fbMsg(err), true); } return render(); }
@@ -3622,7 +3624,7 @@ $("#tkForm").addEventListener("submit", async ev => {
   $("#tkSave").disabled = true;
   try {
     const r = await db.collection("giaoviec").add(rec);
-    tkLastShare = r.id;
+    tkLastShare = r.id; pushSend(r.id, "giao");
     msg.className = "formmsg ok"; msg.textContent = `Đã giao cho ${tkTarget(rec)}. Họ thấy ngay khi mở app.`;
     $("#tk_title").value = ""; $("#tk_note").value = ""; tkClearPick(); $("#tk_due").value = ""; $("#tk_urgent").checked = false;
     tkSentTab = "mo";
@@ -3808,6 +3810,148 @@ function tkBoard(open){
   });
   return rows.length ? `<h3 class="sub2" style="margin:4px 0 8px">Ai đang làm gì</h3><ul class="list">${rows.join("")}</ul>` : "";
 }
+/* ---------- thông báo đẩy: rung chuông trên điện thoại kể cả khi đang tắt app ----------
+   Điện thoại đăng ký nhận (Web Push), lưu đăng ký vào Firestore "thietbi". Khi giao việc, nhận, báo tiến độ, xong, làm lại,
+   app nhờ máy chủ Cloudflare gửi tới đúng người. Máy chủ đọc dữ liệu bằng chính phiên đăng nhập của người gửi. */
+const PUSH_URL_DEFAULT = "https://mangdo-thongbao.thanhmmo0512.workers.dev";
+let pushCfg = {}, pushMsg = "", pushBusy = false;
+const pushUrl = () => (pushCfg.url || PUSH_URL_DEFAULT).replace(/\/+$/, "");
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function pushSupport(){
+  if (DEMO) return {ok:false, why:"Bản demo không gửi thông báo. Mở bản thật để dùng."};
+  if (isIOS() && !isStandalone()) return {ok:false, why:"Trên iPhone: bấm nút Chia sẻ → Thêm vào MH chính, rồi mở app từ biểu tượng đó mới bật được thông báo (cần iOS 16.4 trở lên)."};
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window))
+    return {ok:false, why:isIOS() ? "iPhone này chưa hỗ trợ thông báo cho app. Cập nhật lên iOS 16.4 trở lên." : "Trình duyệt này không nhận thông báo. Mở app bằng Chrome."};
+  if (!pushCfg.publicKey) return {ok:false, why:"Chủ farm chưa cài máy chủ thông báo (mục Tài khoản)."};
+  return {ok:true};
+}
+const u8 = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function pushHash(s){ const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return b64u(h).slice(0, 16); }
+const subKey = sub => { try { const k = sub.options && sub.options.applicationServerKey; return k ? b64u(k) : ""; } catch(e){ return ""; } };
+/* subscribe this phone (or refresh an old subscription) and save it for the current person */
+async function pushSubscribe(){
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && subKey(sub) && subKey(sub) !== pushCfg.publicKey){ try { await sub.unsubscribe(); } catch(e){} sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:u8(pushCfg.publicKey)});
+  const id = `${me}_${await pushHash(sub.endpoint)}`;
+  await db.doc("thietbi/" + id).set({uid:me, sub:JSON.stringify(sub.toJSON()), key:pushCfg.publicKey, ua:navigator.userAgent.slice(0, 140), at:Date.now()});
+  lsSet("svcd-push-id", id);
+  return sub;
+}
+/* every time the app opens: if this phone already allowed notifications, keep its subscription fresh */
+async function pushRefresh(){
+  if (!me || !pushSupport().ok || Notification.permission !== "granted") return;
+  try { await pushSubscribe(); } catch(e){ console.warn("push refresh", e); }
+}
+async function pushEnable(){
+  const s = pushSupport(); if (!s.ok){ pushMsg = s.why; return renderPushBox(); }
+  pushBusy = true; pushMsg = ""; renderPushBox();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted"){ pushMsg = perm === "denied" ? "Điện thoại đang chặn thông báo của app. Vào Cài đặt điện thoại → Thông báo → cho phép app (hoặc Chrome) rồi thử lại." : "Bạn chưa bấm Cho phép."; return; }
+    await pushSubscribe();
+    pushMsg = "Đã bật. Bấm Gửi thử để kiểm tra.";
+  } catch(e){ pushMsg = "Không bật được: " + ((e && e.message) || e); }
+  finally { pushBusy = false; renderPushBox(); }
+}
+async function pushOff(){
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub){ const id = `${me}_${await pushHash(sub.endpoint)}`; await sub.unsubscribe(); try { await db.doc("thietbi/" + id).delete(); } catch(e){} }
+    pushMsg = "Đã tắt thông báo trên điện thoại này.";
+  } catch(e){ pushMsg = "Không tắt được: " + ((e && e.message) || e); }
+  renderPushBox();
+}
+async function pushCall(body){
+  const tok = await FB.auth.currentUser.getIdToken();
+  const r = await fetch(pushUrl() + "/push", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({...body, idToken:tok})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || `Máy chủ thông báo lỗi ${r.status}`);
+  return j;
+}
+async function pushTest(){
+  pushBusy = true; pushMsg = "Đang gửi thử…"; renderPushBox();
+  try {
+    const j = await pushCall({ev:"test"});
+    pushMsg = j.sent ? `Đã gửi tới ${j.sent} thiết bị của bạn. Nếu chưa thấy, kiểm tra điện thoại có tắt tiếng hoặc chế độ Tập trung không.` : j.devices ? `Gửi không thành công (${(j.errors || []).join("; ") || "đăng ký cũ"}). Bấm Bật thông báo lại.` : "Chưa có thiết bị nào của bạn bật thông báo.";
+  } catch(e){ pushMsg = "Không gửi được: " + e.message; }
+  finally { pushBusy = false; renderPushBox(); }
+}
+/* tell the right people about a job change; waits until the change has reached the server */
+async function pushSend(task, ev){
+  if (DEMO || !pushCfg.publicKey || !FB || !FB.auth.currentUser) return;
+  try {
+    if (FB.F.waitForPendingWrites) await Promise.race([FB.F.waitForPendingWrites(FB.fs), new Promise(r => setTimeout(r, 20000))]);
+    const j = await pushCall({task, ev});
+    if (j.people && !j.devices && ev === "giao") toast("Đã giao. Người nhận chưa bật thông báo trên điện thoại, nên bấm Báo qua Zalo cho chắc.");
+  } catch(e){ console.warn("push", ev, e); }
+}
+function renderPushBox(){
+  const box = $("#pushBox"); if (!box) return;
+  const s = pushSupport(), perm = "Notification" in window ? Notification.permission : "default";
+  const on = s.ok && perm === "granted";
+  box.hidden = DEMO || !canTasks();
+  box.innerHTML = `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div class="t" style="font-weight:700">${ic(on ? "bell-ring" : "bell-off")}Thông báo trên điện thoại này: ${on ? "đang bật" : "chưa bật"}</div></div>
+    ${!s.ok ? `<p class="hint" style="display:block;margin:6px 0 0">${esc(s.why)}</p>` : ""}
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+      ${s.ok && !on ? `<button type="button" class="btn sm primary" data-push="on"${pushBusy ? " disabled" : ""}>${ic("bell-ring")}Bật thông báo</button>` : ""}
+      ${on ? `<button type="button" class="btn sm" data-push="test"${pushBusy ? " disabled" : ""}>${ic("send")}Gửi thử</button><button type="button" class="btn sm ghost" data-push="off">${ic("bell-off")}Tắt</button>` : ""}
+    </div>
+    ${!isIOS() && s.ok ? `<p class="hint" style="display:block;margin:6px 0 0">Máy Xiaomi, Oppo, Vivo: vào Cài đặt → Pin → Chrome → Không hạn chế, để thông báo không bị trễ.</p>` : ""}
+    ${pushMsg ? `<div class="formmsg" style="margin-top:6px">${esc(pushMsg)}</div>` : ""}`;
+  icons();
+}
+/* ---------- owner: set up the notification server ---------- */
+let pushNewJwk = null, pushHealth = null;
+async function pushCheck(){
+  try { const r = await fetch(pushUrl() + "/health", {cache:"no-store"}); pushHealth = await r.json(); }
+  catch(e){ pushHealth = {ok:false, error:"Không kết nối được máy chủ thông báo. Kiểm tra mạng, hoặc Worker trên Cloudflare đã Deploy chưa."}; }
+  renderPushAdmin();
+}
+function renderPushAdmin(){
+  const box = $("#pushAdmin"); if (!box) return;
+  box.hidden = DEMO || !can("admin");
+  if (box.hidden) return;
+  const h = pushHealth, ready = h && h.ok && h.hasKey && pushCfg.publicKey && h.publicKey === pushCfg.publicKey;
+  const st = !h ? "Đang kiểm tra máy chủ…" : !h.ok ? h.error : !h.hasKey ? "Máy chủ đang chạy nhưng chưa có khóa VAPID_JWK." : !pushCfg.publicKey ? "Máy chủ đã có khóa nhưng app chưa lưu khóa công khai." : h.publicKey !== pushCfg.publicKey ? "Khóa trên máy chủ khác khóa app đang dùng. Tạo khóa mới và dán lại." : "Máy chủ thông báo đã sẵn sàng.";
+  box.innerHTML = `<h2>Máy chủ thông báo</h2>
+    <div class="tip-box"><i data-lucide="${ready ? "circle-check" : "info"}"></i><span>${esc(st)}<br><small>${esc(pushUrl())}</small></span></div>
+    ${pushNewJwk ? `<p class="hint" style="display:block">Bước 1: chép khóa bí mật dưới đây. Bước 2: Cloudflare → Workers → mangdo-thongbao → Settings → Variables and Secrets → Add → Type: <b>Secret</b>, Name: <b>VAPID_JWK</b>, Value: dán khóa → Deploy. Bước 3: bấm "Đã dán xong". Không gửi khóa này cho ai.</p>
+      <textarea id="pushJwk" rows="4" readonly style="width:100%;font-family:monospace;font-size:12px">${esc(pushNewJwk.secret)}</textarea>
+      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-push="copy">${ic("copy")}Chép khóa</button><button type="button" class="btn sm primary" data-push="saved">${ic("check")}Đã dán xong</button><button type="button" class="btn sm ghost" data-push="cancelkey">Thôi</button></div>`
+    : `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-push="check">${ic("refresh-cw")}Kiểm tra máy chủ</button><button type="button" class="btn sm ${ready ? "ghost" : "primary"}" data-push="newkey">${ic("key-round")}${pushCfg.publicKey ? "Tạo khóa mới" : "Tạo khóa thông báo"}</button></div>
+      ${pushCfg.publicKey ? `<p class="hint" style="display:block;margin:6px 0 0">Tạo khóa mới thì mọi điện thoại phải bấm Bật thông báo lại.</p>` : ""}`}
+    <div id="pushAdminMsg" class="formmsg" role="status"></div>`;
+  icons();
+}
+async function pushNewKey(){
+  const k = await crypto.subtle.generateKey({name:"ECDSA", namedCurve:"P-256"}, true, ["sign", "verify"]);
+  const j = await crypto.subtle.exportKey("jwk", k.privateKey);
+  const pub = b64u(new Uint8Array([4, ...u8(j.x), ...u8(j.y)]));
+  pushNewJwk = {pub, secret:JSON.stringify({kty:"EC", crv:"P-256", x:j.x, y:j.y, d:j.d})};
+  renderPushAdmin();
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-push]"); if (!b) return;
+  const a = b.dataset.push, m = () => $("#pushAdminMsg");
+  if (a === "on") return pushEnable();
+  if (a === "off") return pushOff();
+  if (a === "test") return pushTest();
+  if (a === "check"){ pushHealth = null; renderPushAdmin(); return pushCheck(); }
+  if (a === "newkey") return pushNewKey();
+  if (a === "cancelkey"){ pushNewJwk = null; return renderPushAdmin(); }
+  if (a === "copy"){ const t = $("#pushJwk"); try { await navigator.clipboard.writeText(t.value); m().textContent = "Đã chép. Dán vào Cloudflare."; } catch(x){ t.select(); m().textContent = "Đã bôi đen, bấm giữ để chép."; } return; }
+  if (a === "saved"){
+    try { const r = await fetch(pushUrl() + "/health", {cache:"no-store"}); pushHealth = await r.json(); } catch(x){ pushHealth = null; }
+    if (!pushHealth || pushHealth.publicKey !== pushNewJwk.pub){ m().className = "formmsg err"; m().textContent = "Máy chủ chưa nhận khóa này. Kiểm tra đã dán đúng tên VAPID_JWK, chọn Secret và bấm Deploy chưa, đợi 30 giây rồi bấm lại."; return; }
+    await db.doc("config/push").set({publicKey:pushNewJwk.pub, url:pushUrl(), at:Date.now(), by:me});
+    pushCfg = {...pushCfg, publicKey:pushNewJwk.pub}; pushNewJwk = null; renderPushAdmin(); renderPushBox();
+    toast("Máy chủ thông báo đã sẵn sàng. Mỗi người mở app và bấm Bật thông báo.");
+  }
+});
 /* ---------- render ---------- */
 function render(){
   const s = scoped();
@@ -3818,7 +3962,8 @@ function render(){
   const due = dueCount();
   ["#bellBadge","#nhacBadge"].forEach(id => { $(id).hidden = !due; $(id).textContent = due; });
   tkBadges(due);
-  if (screen==="viec") renderTasks();
+  if (screen==="viec"){ renderTasks(); renderPushBox(); }
+  if (screen==="taikhoan"){ renderPushAdmin(); if (!pushHealth && !DEMO && can("admin")) pushCheck(); }
 
   if (screen==="home"){
     const items = [...autoItems(2), ...visRems().filter(r=>!r.done && r.date && r.date<=addDays(today,2)).map(r=>({d:r.date, h:remHTML(r)}))]
@@ -4361,7 +4506,8 @@ $("#aiNote").innerHTML = `${ic("info")}Hỏi nhanh trả lời bằng bộ lọc
 function afterLogin(){
   if (canWrite === false){ $("#entryForm").hidden = true; $("#readOnlyNote").hidden = false; }
   applyRole(); applyPerms();
-  go(curAcc ? homeOf() : "dangnhap");
+  go(curAcc ? (location.hash === "#viec" && canScreen("viec") ? "viec" : homeOf()) : "dangnhap");
+  if (location.hash === "#viec") history.replaceState(null, "", location.pathname + location.search);
   if (curAcc){ subscribeAll(); readLink(); setTimeout(() => wLoad(false), 300); }
 }
 async function startApp(){
@@ -4468,6 +4614,9 @@ function subscribeAll(){
   });
   db.collection("config").onSnapshot(snap => {
     const d = snap.docs.find(x => x.id === "bophan"); tkDepts = d && d.data() ? d.data().list : null;
+    const pd = snap.docs.find(x => x.id === "push"), had = pushCfg.publicKey; pushCfg = pd && pd.data() ? pd.data() : {};
+    if (pushCfg.publicKey && pushCfg.publicKey !== had) pushRefresh();
+    renderPushBox(); renderPushAdmin();
     if (screen === "viec" || screen === "taikhoan") render();
   }, () => {});
   db.collection("farminfo").onSnapshot(snap => {
@@ -4480,6 +4629,7 @@ function subscribeAll(){
   });
 }
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.go && curAcc) go(e.data.go); });
 })();
 </script>
 </body>
