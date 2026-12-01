@@ -1031,6 +1031,7 @@ a{color:inherit}
             <div class="f wide"><span class="lt"><i data-lucide="image-plus"></i>Ảnh, video (không bắt buộc)</span>
               <div class="tkmedia" id="tkPick"></div>
               <label class="btn" style="cursor:pointer;justify-self:start"><i data-lucide="camera"></i>Thêm ảnh / video<input type="file" id="tk_files" accept="image/*,video/*" multiple hidden></label>
+              <label class="f" id="tkVlinkBox" style="margin-top:4px"><span class="lt"><i data-lucide="link"></i>Link video (không bắt buộc)</span><input id="tk_vlink" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Dán link Google Drive, YouTube…"></label>
               <p class="hint" id="tkMediaHint" style="display:block;margin:0;font-weight:500">Tối đa 6 tệp. Ảnh tự thu nhỏ cho nhẹ. Video tối đa 3 phút; quay ở chất lượng thường (1080p hoặc 720p) cho tải lên nhanh.</p>
             </div>
             <label class="f wide"><span class="lt"><i data-lucide="users-round"></i>Giao cho</span><select id="tk_to"></select></label>
@@ -1068,6 +1069,9 @@ a{color:inherit}
       .tkmedia:empty{display:none}
       .tkthumb{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--line);border:0;padding:0;cursor:pointer;min-width:0}
       .tkthumb img,.tkthumb video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+      .tklink{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--fg);background:var(--sheet);border:1px solid var(--line);font-weight:700;font-size:13px}
+      .tklink svg{width:28px;height:28px;color:var(--green)}
+      .tklink small{font-weight:500;color:var(--muted);font-size:11px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .tkthumb .play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.28)}
       .tkthumb .play svg{width:30px;height:30px}
       .tkthumb .dur{position:absolute;right:5px;bottom:4px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000}
@@ -3536,6 +3540,8 @@ function renderTasks(){
     : `<li class="none">${ic("circle-check")}${tkMyTab === "xong" ? "Chưa có việc nào hoàn thành." : curAcc.bophan || canGive() ? "Không có việc nào đang chờ bạn." : "Chưa có việc. Chủ farm gán bạn vào bộ phận thì việc của bộ phận sẽ hiện ở đây."}</li>`;
 
   $("#tkGiveBox").hidden = $("#tkSentBox").hidden = !canGive();
+  { const h = $("#tkMediaHint"); if (h) h.textContent = DEMO ? "Bản demo: tối đa 6 ảnh, ảnh tự thu nhỏ." : tkStorageMode() ? "Tối đa 6 tệp. Ảnh tự thu nhỏ cho nhẹ. Video tối đa 3 phút; quay ở chất lượng thường (1080p hoặc 720p) cho tải lên nhanh." : "Tối đa 6 ảnh, ảnh tự thu nhỏ cho nhẹ. Video: đăng lên Google Drive hoặc YouTube (không công khai) rồi dán link vào ô dưới."; }
+  { const vl = $("#tkVlinkBox"); if (vl) vl.hidden = DEMO; }
   $("#tkDeptBox").hidden = !can("admin");
   if (canGive()){
     const sel = $("#tk_to"), keep = sel.value, ppl = tkPeople();
@@ -3554,6 +3560,7 @@ function renderTasks(){
   }
   if (can("admin")) $("#tkDepts").innerHTML = deptList().map(d => `<span class="chip">${esc(d)} <small class="hint" style="margin:0">${tkPeople().filter(a => a.bophan === d).length} người</small><button type="button" class="linkbtn" data-tkdeldept="${esc(d)}" aria-label="Bỏ bộ phận ${esc(d)}">${ic("x")}</button></span>`).join("");
   if (screen === "viec") tkMarkSeen();
+  tkLoadImgs();
 }
 async function tkUpdate(id, d, ev){
   try { await db.doc("giaoviec/" + id).update({...d, updatedAt:Date.now(), updatedBy:me}); tkOpen = null; if (ev) pushSend(id, ev); }
@@ -3614,11 +3621,15 @@ $("#tkForm").addEventListener("submit", async ev => {
   const [toKind, ...rest] = to.split(":"), toId = rest.join(":");
   const due = $("#tk_due").value;
   if (due && due < today) return fail("Hạn xong đang ở ngày đã qua.");
+  const links = ($("#tk_vlink").value || "").split(/\s+/).filter(Boolean);
+  if (links.length > 3) return fail("Tối đa 3 link video.");
+  if (links.some(u => !tkLinkOk(u))) return fail("Link video phải bắt đầu bằng https:// (chép link chia sẻ từ Google Drive, YouTube…).");
   if (tkBusy) return;
   tkBusy = true; $("#tkSave").disabled = true;
   let media = [];
   try { media = await tkUpload(); }
   catch(err){ tkBusy = false; $("#tkSave").disabled = false; $("#tkProgBox") && ($("#tkProgBox").hidden = true); return fail(tkUpErr(err)); }
+  media = [...media, ...links.map(url => ({kind:"link", url}))];
   const rec = {title, note:$("#tk_note").value.trim(), media, toKind, toId, farm:Number($("#tk_farm").value) || 0, due, urgent:$("#tk_urgent").checked,
     status:"moi", createdBy:me, createdAt:Date.now(), updatedAt:Date.now(), updatedBy:me};
   $("#tkSave").disabled = true;
@@ -3626,7 +3637,7 @@ $("#tkForm").addEventListener("submit", async ev => {
     const r = await db.collection("giaoviec").add(rec);
     tkLastShare = r.id; pushSend(r.id, "giao");
     msg.className = "formmsg ok"; msg.textContent = `Đã giao cho ${tkTarget(rec)}. Họ thấy ngay khi mở app.`;
-    $("#tk_title").value = ""; $("#tk_note").value = ""; tkClearPick(); $("#tk_due").value = ""; $("#tk_urgent").checked = false;
+    $("#tk_title").value = ""; $("#tk_note").value = ""; $("#tk_vlink").value = ""; tkClearPick(); $("#tk_due").value = ""; $("#tk_urgent").checked = false;
     tkSentTab = "mo";
   } catch(err){ fail(DEMO ? "Không lưu được: " + (err && err.message) : fbMsg(err)); }
   finally { tkBusy = false; $("#tkSave").disabled = false; render(); }
@@ -3645,8 +3656,15 @@ $("#tkDeptForm").addEventListener("submit", async ev => {
    real app: files go to Firebase Storage (needs the Blaze plan), the job keeps their links.
    demo: photos only, shrunk and kept inside the job (the phone's storage is small). */
 const TK_MAX_FILES = 6, TK_MAX_VID_S = 180, TK_MAX_VID_MB = 250;
+/* free plan: photos go into Firestore (collection "anhviec", one photo per record, under 1 MB), videos are links.
+   when the project has Storage (Blaze), the owner sets config/media.storage = true and uploads go to Storage again. */
+let mediaCfg = {}, tkImgCache = {};
+const tkStorageMode = () => !DEMO && !!mediaCfg.storage;
+const tkLinkOk = u => { try { const x = new URL(u); return x.protocol === "https:"; } catch(e){ return false; } };
 const tkDur = s => `${Math.floor(s / 60)}:${pad(Math.round(s % 60))}`;
 function tkThumb(m, attr){
+  if (m.kind === "link") return `<a class="tkthumb tklink" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" aria-label="Mở video">${ic("circle-play")}<span>Video</span><small>${esc(tkHost(m.url))}</small></a>`;
+  if (m.ref && !m.url) return `<button type="button" class="tkthumb" ${attr} aria-label="Xem ảnh"><img data-tkimg="${esc(m.ref)}" ${tkImgCache[m.ref] ? `src="${tkImgCache[m.ref]}"` : ""} alt=""></button>`;
   const src = esc(m.url || m.preview || "");
   return m.kind === "video"
     ? `<button type="button" class="tkthumb" ${attr} aria-label="Xem video"><video src="${src}#t=0.1" preload="metadata" muted playsinline></video><span class="play">${ic("play")}</span>${m.dur ? `<span class="dur">${tkDur(m.dur)}</span>` : ""}</button>`
@@ -3685,12 +3703,14 @@ document.addEventListener("change", async e => {
     try {
       if (isVid){
         if (DEMO){ warn("Bản demo chỉ đính kèm được ảnh. Video có ở bản thật."); continue; }
+        if (!tkStorageMode()){ warn("Gói miễn phí chưa tải video lên được. Đăng video lên Google Drive hoặc YouTube (chế độ không công khai), rồi dán link vào ô Link video bên dưới. Hoặc gửi video qua Zalo."); continue; }
         if (f.size > TK_MAX_VID_MB * 1048576){ warn(`Video "${f.name}" nặng ${Math.round(f.size / 1048576)} MB, quá ${TK_MAX_VID_MB} MB. Quay ngắn hơn hoặc chất lượng thấp hơn.`); continue; }
         const dur = await tkVidLen(f);
         if (dur > TK_MAX_VID_S){ warn(`Video dài ${tkDur(dur)}, quá 3 phút. Cắt ngắn bớt rồi chọn lại.`); continue; }
         tkPicked.push({kind:"video", blob:f, type:f.type || "video/mp4", ext:(f.name.split(".").pop() || "mp4").toLowerCase().slice(0, 4), dur:Math.round(dur), size:f.size, preview:URL.createObjectURL(f)});
       } else {
-        const r = await tkShrink(f, DEMO ? 900 : 1600, DEMO ? 0.7 : 0.82);
+        let r = await tkShrink(f, DEMO ? 900 : tkStorageMode() ? 1600 : 1280, DEMO ? 0.7 : tkStorageMode() ? 0.82 : 0.72);
+        if (!tkStorageMode() && r.blob.size > 680000) r = await tkShrink(f, 1024, 0.6);
         tkPicked.push({kind:"anh", blob:r.blob, type:"image/jpeg", ext:"jpg", w:r.w, h:r.h, size:r.blob.size, preview:URL.createObjectURL(r.blob)});
       }
     } catch(err){ warn((err && err.message) || "Không đọc được tệp này."); }
@@ -3706,6 +3726,21 @@ async function tkStorage(){
 async function tkUpload(){
   if (!tkPicked.length) return [];
   if (DEMO) return Promise.all(tkPicked.map(async m => ({kind:"anh", url:await tkDataUrl(m.blob), w:m.w, h:m.h})));
+  if (!tkStorageMode()){
+    const done = [];
+    try {
+      for (let i = 0; i < tkPicked.length; i++){
+        const m = tkPicked[i]; if (m.kind !== "anh") continue;
+        const msg = $("#tkMsg"); msg.className = "formmsg"; msg.textContent = `Đang lưu ảnh ${i + 1}/${tkPicked.length}…`;
+        const data = await tkDataUrl(m.blob);
+        if (data.length > 990000) throw Object.assign(new Error("Ảnh quá lớn sau khi nén."), {code:"too-big"});
+        const r = await db.collection("anhviec").add({data, by:me, at:Date.now(), w:m.w, h:m.h});
+        tkImgCache["anhviec/" + r.id] = data;
+        done.push({kind:"anh", ref:"anhviec/" + r.id, w:m.w, h:m.h, size:m.size});
+      }
+    } catch(err){ tkDelFiles(done); throw err; }
+    return done;
+  }
   const {S, st} = await tkStorage();
   const folder = `tk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   const total = tkPicked.reduce((a, m) => a + m.size, 0) || 1, done = [];
@@ -3727,6 +3762,8 @@ async function tkUpload(){
 }
 function tkDelFiles(list){
   if (DEMO || !list || !list.length) return;
+  list.forEach(m => { if (m.ref) db.doc(m.ref).delete().catch(() => {}); });
+  if (!list.some(m => m.path)) return;
   tkStorage().then(({S, st}) => list.forEach(m => m.path && S.deleteObject(S.ref(st, m.path)).catch(() => {}))).catch(() => {});
 }
 function tkUpErr(err){
@@ -3742,8 +3779,9 @@ function tkUpErr(err){
 function tkOpenView(list, i){ tkView = {list, i}; tkShowView(); }
 function tkShowView(){
   const v = $("#tkViewer"); if (!tkView){ v.hidden = true; $("#tkvBody").innerHTML = ""; return; }
-  const {list, i} = tkView, m = list[i], src = esc(m.url || m.preview || "");
-  $("#tkvBody").innerHTML = m.kind === "video" ? `<video src="${src}" controls playsinline autoplay></video>` : `<img src="${src}" alt="Ảnh việc được giao">`;
+  const {list, i} = tkView, m = list[i], src = esc(m.url || m.preview || (m.ref && tkImgCache[m.ref]) || "");
+  $("#tkvBody").innerHTML = m.kind === "link" ? `<a class="btn primary" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${ic("circle-play")}Mở video (${esc(tkHost(m.url))})</a>`
+    : m.kind === "video" ? `<video src="${src}" controls playsinline autoplay></video>` : `<img src="${src}" alt="Ảnh việc được giao">`;
   $("#tkvCount").textContent = list.length > 1 ? `${i + 1} / ${list.length}` : "";
   v.querySelector(".tkvprev").hidden = v.querySelector(".tkvnext").hidden = list.length < 2;
   v.hidden = false; icons();
@@ -3810,6 +3848,22 @@ function tkBoard(open){
   });
   return rows.length ? `<h3 class="sub2" style="margin:4px 0 8px">Ai đang làm gì</h3><ul class="list">${rows.join("")}</ul>` : "";
 }
+
+const tkHost = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch(e){ return ""; } };
+/* photos kept in Firestore load only when a job card shows them, once per session */
+async function tkLoadImgs(){
+  const imgs = [...document.querySelectorAll("img[data-tkimg]:not([src])")];
+  for (const ref of [...new Set(imgs.map(x => x.dataset.tkimg))]){
+    if (!tkImgCache[ref]){
+      if (tkLoadImgs.busy[ref]) continue;
+      tkLoadImgs.busy[ref] = true;
+      try { const d = (await db.doc(ref).get()).data(); if (d && d.data) tkImgCache[ref] = d.data; } catch(e){ console.warn(ref, e); }
+      delete tkLoadImgs.busy[ref];
+    }
+    if (tkImgCache[ref]) document.querySelectorAll(`img[data-tkimg="${ref}"]`).forEach(x => x.src = tkImgCache[ref]);
+  }
+}
+tkLoadImgs.busy = {};
 /* ---------- thông báo đẩy: rung chuông trên điện thoại kể cả khi đang tắt app ----------
    Điện thoại đăng ký nhận (Web Push), lưu đăng ký vào Firestore "thietbi". Khi giao việc, nhận, báo tiến độ, xong, làm lại,
    app nhờ máy chủ Cloudflare gửi tới đúng người. Máy chủ đọc dữ liệu bằng chính phiên đăng nhập của người gửi. */
@@ -4614,6 +4668,7 @@ function subscribeAll(){
   });
   db.collection("config").onSnapshot(snap => {
     const d = snap.docs.find(x => x.id === "bophan"); tkDepts = d && d.data() ? d.data().list : null;
+    const md = snap.docs.find(x => x.id === "media"); mediaCfg = md && md.data() ? md.data() : {};
     const pd = snap.docs.find(x => x.id === "push"), had = pushCfg.publicKey; pushCfg = pd && pd.data() ? pd.data() : {};
     if (pushCfg.publicKey && pushCfg.publicKey !== had) pushRefresh();
     renderPushBox(); renderPushAdmin();

@@ -80,6 +80,13 @@ service cloud.firestore {
       allow create, update: if active() && request.resource.data.uid == request.auth.uid && id.matches(request.auth.uid + '_.*');
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || owner());
     }
+    // ảnh giao việc ở gói miễn phí: mỗi ảnh một bản ghi (đã nén, dưới 1 MB)
+    match /anhviec/{id} {
+      allow read: if active() && me().tpl != 'doitac';
+      allow create: if perm('giaoviec') && request.resource.data.by == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
+      allow delete: if owner() || (perm('giaoviec') && resource.data.by == request.auth.uid);
+    }
     match /nhacviec/{id} {
       allow read: if active();
       allow create, update: if writer();
